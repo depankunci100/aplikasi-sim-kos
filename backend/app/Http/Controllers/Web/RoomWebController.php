@@ -62,7 +62,9 @@ class RoomWebController extends Controller
             'inactive' => (clone $this->roomService->getRoomsQuery($user, ['is_active' => 0]))->count(),
         ];
 
-        return view('dashboard.rooms.index', compact('rooms', 'counts', 'properties', 'roomTypes', 'buildings', 'filters'));
+        $saasUsage = app(\App\Services\Saas\SubscriptionService::class)->getUsageForUser($user);
+
+        return view('dashboard.rooms.index', compact('rooms', 'counts', 'properties', 'roomTypes', 'buildings', 'filters', 'saasUsage'));
     }
 
     /**

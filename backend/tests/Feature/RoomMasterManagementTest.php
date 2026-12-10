@@ -36,7 +36,7 @@ class RoomMasterManagementTest extends TestCase
 
         // Super Admin
         $this->superAdmin = User::factory()->create([
-            'role' => Role::SUPER_ADMIN,
+            'role' => Role::MASTER_ADMIN,
             'is_active' => true,
         ]);
 

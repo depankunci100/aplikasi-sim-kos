@@ -4,7 +4,7 @@ namespace App\Enums;
 
 enum Role: string
 {
-    case SUPER_ADMIN = 'super_admin';
+    case MASTER_ADMIN = 'master_admin';
     case OWNER = 'owner';
     case MANAGER = 'manager';
     case RECEPTIONIST = 'receptionist';
@@ -14,7 +14,7 @@ enum Role: string
     public function label(): string
     {
         return match ($this) {
-            self::SUPER_ADMIN => 'Super Administrator',
+            self::MASTER_ADMIN => 'Master Admin SaaS',
             self::OWNER => 'Pemilik Properti',
             self::MANAGER => 'Pengelola Cabang',
             self::RECEPTIONIST => 'Resepsionis',
@@ -26,7 +26,7 @@ enum Role: string
     public function isStaffOrAdmin(): bool
     {
         return in_array($this, [
-            self::SUPER_ADMIN,
+            self::MASTER_ADMIN,
             self::OWNER,
             self::MANAGER,
             self::RECEPTIONIST,

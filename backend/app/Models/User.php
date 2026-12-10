@@ -34,9 +34,14 @@ class User extends Authenticatable
         ];
     }
 
+    public function isMasterAdmin(): bool
+    {
+        return $this->role === Role::MASTER_ADMIN;
+    }
+
     public function isSuperAdmin(): bool
     {
-        return $this->role === Role::SUPER_ADMIN;
+        return $this->isMasterAdmin();
     }
 
     public function isOwner(): bool
@@ -97,12 +102,56 @@ class User extends Authenticatable
     public function hasRole(string ...$roles): bool
     {
         $currentRole = $this->role instanceof Role ? $this->role->value : (string) $this->role;
-        return in_array($currentRole, $roles, true);
+        $normalizedRoles = array_map(
+            fn (string $r) => $r === 'super_admin' ? 'master_admin' : $r,
+            $roles
+        );
+        return in_array($currentRole, $normalizedRoles, true);
     }
 
     public function canManageFinances(): bool
     {
-        return $this->hasRole('super_admin', 'owner', 'manager', 'receptionist');
+        return $this->hasRole('master_admin', 'owner', 'manager', 'receptionist');
+    }
+
+    public function subscriptions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Subscription::class);
+    }
+
+    public function activeSubscription(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Subscription::class)
+            ->where('status', Subscription::STATUS_ACTIVE)
+            ->latestOfMany();
+    }
+
+    public function subscriptionUpgradeRequests(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(SubscriptionUpgradeRequest::class);
+    }
+
+    public function ownedProperties(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Property::class, 'owner_id');
+    }
+
+    public function currentPlan(): ?SubscriptionPlan
+    {
+        return app(\App\Services\Saas\SubscriptionService::class)->getActivePlanForUser($this);
+    }
+
+    public function isProPlan(): bool
+    {
+        if ($this->isMasterAdmin()) {
+            return true;
+        }
+        return $this->currentPlan()?->isPro() ?? false;
+    }
+
+    public function canAccessFinancialReports(): bool
+    {
+        return app(\App\Services\Saas\SubscriptionService::class)->canAccessFinancialReports($this);
     }
 
     public function tenantProfile(): \Illuminate\Database\Eloquent\Relations\HasOne

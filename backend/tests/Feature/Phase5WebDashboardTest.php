@@ -106,7 +106,7 @@ class Phase5WebDashboardTest extends TestCase
 
         // Users
         $this->superAdmin = User::factory()->create([
-            'role' => Role::SUPER_ADMIN,
+            'role' => Role::MASTER_ADMIN,
             'name' => 'Super Administrator',
             'email' => 'admin@kos.test',
         ]);

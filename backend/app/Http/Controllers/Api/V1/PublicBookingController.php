@@ -22,7 +22,7 @@ class PublicBookingController extends ApiController
      */
     public function properties(Request $request): JsonResponse
     {
-        $query = Property::where('is_active', true)
+        $query = Property::marketplaceApproved()
             ->with(['roomTypes'])
             ->withCount(['rooms as available_rooms_count' => function ($q) {
                 $q->where('is_active', true)->where('status', 'available');
@@ -56,7 +56,8 @@ class PublicBookingController extends ApiController
 
         $query = Room::with(['property', 'roomType'])
             ->where('is_active', true)
-            ->whereNotIn('status', ['maintenance', 'dirty']);
+            ->whereNotIn('status', ['maintenance', 'dirty'])
+            ->whereHas('property', fn ($p) => $p->marketplaceApproved());
 
         if (!empty($validated['property_id'])) {
             $query->where('property_id', $validated['property_id']);
@@ -131,7 +132,10 @@ class PublicBookingController extends ApiController
             'end_date' => ['required', 'date', 'after:start_date'],
         ]);
 
-        $room = Room::with(['property', 'roomType'])->findOrFail($validated['room_id']);
+        $room = Room::with(['property', 'roomType'])
+            ->where('is_active', true)
+            ->whereHas('property', fn ($p) => $p->marketplaceApproved())
+            ->findOrFail($validated['room_id']);
 
         $pricing = $this->bookingService->calculatePricing(
             $room,
@@ -172,6 +176,15 @@ class PublicBookingController extends ApiController
             'notes' => ['nullable', 'string', 'max:500'],
             'agree_terms' => ['accepted'],
         ]);
+
+        $isApproved = Room::where('id', $validated['room_id'])
+            ->where('is_active', true)
+            ->whereHas('property', fn ($p) => $p->marketplaceApproved())
+            ->exists();
+
+        if (!$isApproved) {
+            return $this->errorResponse('Properti ini belum disetujui untuk tampil di Marketplace.', 403);
+        }
 
         try {
             $booking = $this->bookingService->createBooking($validated);

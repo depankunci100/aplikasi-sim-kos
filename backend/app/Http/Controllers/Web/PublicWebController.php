@@ -26,7 +26,8 @@ class PublicWebController extends Controller
     {
         $query = Room::with(['property', 'roomType'])
             ->where('is_active', true)
-            ->whereNotIn('status', ['maintenance', 'dirty']);
+            ->whereNotIn('status', ['maintenance', 'dirty'])
+            ->whereHas('property', fn ($p) => $p->marketplaceApproved());
 
         // Filter Properti
         if ($request->filled('property_id')) {
@@ -72,9 +73,10 @@ class PublicWebController extends Controller
             }
         }
 
-        $properties = Property::where('is_active', true)->orderBy('name')->get();
-        $roomTypes = RoomType::orderBy('name')->get();
-        $cities = Property::where('is_active', true)->whereNotNull('city')->pluck('city')->unique();
+        $properties = Property::marketplaceApproved()->orderBy('name')->get();
+        $approvedPropertyIds = $properties->pluck('id')->toArray();
+        $roomTypes = RoomType::whereIn('property_id', $approvedPropertyIds)->orderBy('name')->get();
+        $cities = Property::marketplaceApproved()->whereNotNull('city')->pluck('city')->unique();
 
         return view('public.catalog', compact('rooms', 'properties', 'roomTypes', 'cities', 'startDate', 'endDate', 'rentalType'));
     }
@@ -84,7 +86,10 @@ class PublicWebController extends Controller
      */
     public function roomDetail(Request $request, int $id): View
     {
-        $room = Room::with(['property', 'roomType'])->where('is_active', true)->findOrFail($id);
+        $room = Room::with(['property', 'roomType'])
+            ->where('is_active', true)
+            ->whereHas('property', fn ($p) => $p->marketplaceApproved())
+            ->findOrFail($id);
 
         $startDate = $request->input('start_date', now()->addDay()->toDateString());
         $rentalType = $request->input('rental_type', 'monthly');
@@ -102,7 +107,10 @@ class PublicWebController extends Controller
     public function bookingForm(Request $request): View
     {
         $roomId = $request->input('room_id');
-        $room = Room::with(['property', 'roomType'])->findOrFail($roomId);
+        $room = Room::with(['property', 'roomType'])
+            ->where('is_active', true)
+            ->whereHas('property', fn ($p) => $p->marketplaceApproved())
+            ->findOrFail($roomId);
 
         $startDate = $request->input('start_date', now()->addDay()->toDateString());
         $rentalType = $request->input('rental_type', 'monthly');
@@ -130,6 +138,15 @@ class PublicWebController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
             'agree_terms' => ['accepted'],
         ]);
+
+        $approvedRoomExists = Room::where('id', $validated['room_id'])
+            ->where('is_active', true)
+            ->whereHas('property', fn ($p) => $p->marketplaceApproved())
+            ->exists();
+
+        if (!$approvedRoomExists) {
+            return back()->with('error', 'Kamar atau properti ini belum mendapatkan izin tayang di Marketplace.')->withInput();
+        }
 
         try {
             $booking = $this->bookingService->createBooking($validated);

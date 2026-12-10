@@ -37,7 +37,7 @@ class HousekeepingManagementTest extends TestCase
         parent::setUp();
         Storage::fake('local');
 
-        $this->superAdmin = User::factory()->create(['role' => Role::SUPER_ADMIN]);
+        $this->superAdmin = User::factory()->create(['role' => Role::MASTER_ADMIN]);
         $this->managerA = User::factory()->create(['role' => Role::MANAGER]);
         $this->staffA = User::factory()->create(['role' => Role::STAFF, 'name' => 'Staf Rini']);
         $this->cashierA = User::factory()->create(['role' => Role::RECEPTIONIST, 'name' => 'Kasir Bayu']);

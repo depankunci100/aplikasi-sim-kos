@@ -14,6 +14,7 @@ class RoomController extends ApiController
         $rooms = Room::query()
             ->where('property_id', $propertyId)
             ->where('is_active', true)
+            ->whereHas('property', fn ($p) => $p->marketplaceApproved())
             ->with(['roomType'])
             ->get();
 
@@ -22,7 +23,10 @@ class RoomController extends ApiController
 
     public function show(int $id): JsonResponse
     {
-        $room = Room::with(['property', 'roomType'])->find($id);
+        $room = Room::with(['property', 'roomType'])
+            ->where('is_active', true)
+            ->whereHas('property', fn ($p) => $p->marketplaceApproved())
+            ->find($id);
 
         if (!$room) {
             return $this->errorResponse('Kamar tidak ditemukan.', 404);

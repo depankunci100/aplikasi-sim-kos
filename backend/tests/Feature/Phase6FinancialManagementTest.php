@@ -51,7 +51,7 @@ class Phase6FinancialManagementTest extends TestCase
             'email' => 'admin@test.com',
             'phone' => '081100000001',
             'password' => bcrypt('Password123!'),
-            'role' => Role::SUPER_ADMIN,
+            'role' => Role::MASTER_ADMIN,
             'is_active' => true,
         ]);
 
@@ -64,6 +64,10 @@ class Phase6FinancialManagementTest extends TestCase
             'is_active' => true,
         ]);
         $this->property->users()->attach($this->owner->id, ['role' => 'owner']);
+        $this->property->update(['owner_id' => $this->owner->id]);
+
+        $subService = app(\App\Services\Saas\SubscriptionService::class);
+        $subService->assignPlanToOwner($this->owner, $subService->getProPlan(), $this->superAdmin);
 
         $this->manager = User::create([
             'name' => 'Manager Budi',

@@ -27,14 +27,23 @@ class EnsureRole
 
         $userRole = is_object($user->role) ? $user->role->value : (string) $user->role;
 
-        // Super Admin memiliki akses bypass untuk seluruh role
-        if ($userRole === 'super_admin' || in_array($userRole, $roles, true)) {
+        $normalizedRoles = array_map(
+            fn (string $r) => $r === 'super_admin' ? 'master_admin' : $r,
+            $roles
+        );
+
+        // Master Admin SaaS memiliki akses bypass untuk seluruh role
+        if ($userRole === 'master_admin' || in_array($userRole, $normalizedRoles, true)) {
             return $next($request);
         }
 
-        return response()->json([
-            'success' => false,
-            'message' => 'Akses ditolak. Anda tidak memiliki izin untuk tindakan ini.',
-        ], 403);
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Anda tidak memiliki izin untuk tindakan ini.',
+            ], 403);
+        }
+
+        abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk halaman ini.');
     }
 }

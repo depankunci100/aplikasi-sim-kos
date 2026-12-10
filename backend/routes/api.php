@@ -80,8 +80,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/payments/{id}', [PaymentController::class, 'show']);
         Route::get('/payments/{id}/proof', [PaymentController::class, 'getProof']);
 
-        // Verifikasi & Penolakan Pembayaran (Staf/Owner/Manager/Receptionist/Super Admin)
-        Route::middleware('role:super_admin,owner,manager,receptionist')->group(function () {
+        // Verifikasi & Penolakan Pembayaran (Staf/Owner/Manager/Receptionist/Master Admin)
+        Route::middleware('role:master_admin,owner,manager,receptionist')->group(function () {
             Route::post('/payments/{id}/verify', [PaymentController::class, 'verify']);
             Route::post('/payments/{id}/reject', [PaymentController::class, 'reject']);
         });
@@ -198,16 +198,18 @@ Route::prefix('v1')->group(function () {
         Route::post('/expenses/{id}/pay', [\App\Http\Controllers\Api\V1\ExpenseApiController::class, 'recordPayment']);
         Route::get('/expenses/{id}/receipt', [\App\Http\Controllers\Api\V1\ExpenseApiController::class, 'receipt']);
 
-        // Phase 6: Business Analytics & Financial Reports
-        Route::get('/finance/dashboard', [\App\Http\Controllers\Api\V1\FinancialReportApiController::class, 'dashboard']);
-        Route::get('/finance/reports/income', [\App\Http\Controllers\Api\V1\FinancialReportApiController::class, 'income']);
-        Route::get('/finance/reports/expenses', [\App\Http\Controllers\Api\V1\FinancialReportApiController::class, 'expenses']);
-        Route::get('/finance/reports/cash-flow', [\App\Http\Controllers\Api\V1\FinancialReportApiController::class, 'cashFlow']);
-        Route::get('/finance/reports/receivables', [\App\Http\Controllers\Api\V1\FinancialReportApiController::class, 'receivables']);
-        Route::get('/finance/reports/operating-summary', [\App\Http\Controllers\Api\V1\FinancialReportApiController::class, 'operatingSummary']);
+        // Phase 6: Business Analytics & Financial Reports (Pro Feature Gate)
+        Route::middleware('saas.feature:financial_reports')->group(function () {
+            Route::get('/finance/dashboard', [\App\Http\Controllers\Api\V1\FinancialReportApiController::class, 'dashboard']);
+            Route::get('/finance/reports/income', [\App\Http\Controllers\Api\V1\FinancialReportApiController::class, 'income']);
+            Route::get('/finance/reports/expenses', [\App\Http\Controllers\Api\V1\FinancialReportApiController::class, 'expenses']);
+            Route::get('/finance/reports/cash-flow', [\App\Http\Controllers\Api\V1\FinancialReportApiController::class, 'cashFlow']);
+            Route::get('/finance/reports/receivables', [\App\Http\Controllers\Api\V1\FinancialReportApiController::class, 'receivables']);
+            Route::get('/finance/reports/operating-summary', [\App\Http\Controllers\Api\V1\FinancialReportApiController::class, 'operatingSummary']);
+        });
 
-        // Phase 8: Accounting, Double-Entry General Journal & Reconciliation
-        Route::prefix('finance/accounting')->group(function () {
+        // Phase 8: Accounting, Double-Entry General Journal & Reconciliation (Pro Feature Gate)
+        Route::middleware('saas.feature:accounting')->prefix('finance/accounting')->group(function () {
             Route::get('/coa', [\App\Http\Controllers\Api\V1\AccountingApiController::class, 'coa']);
             Route::post('/coa', [\App\Http\Controllers\Api\V1\AccountingApiController::class, 'storeAccount']);
             Route::get('/journals', [\App\Http\Controllers\Api\V1\AccountingApiController::class, 'journals']);

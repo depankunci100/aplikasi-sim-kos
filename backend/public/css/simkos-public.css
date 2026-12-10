@@ -1,0 +1,218 @@
+/* ==========================================================================
+   SIM KOS & GUESTHOUSE — Modern Public Marketplace Styling
+   Scoped to body.sk-public to guarantee zero CSS overlap with Dashboard.
+   ========================================================================== */
+
+body.sk-public {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--sk-bg);
+}
+
+/* Sticky Glass Navbar */
+.sk-pub-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    background-color: var(--sk-navbar-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--sk-border);
+    padding: 0.7rem 0;
+}
+
+.sk-pub-brand-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 60%, #4f46e5 100%);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    box-shadow: 0 6px 14px -4px rgba(13, 148, 136, 0.4);
+}
+
+/* Hero Section */
+.sk-pub-hero {
+    position: relative;
+    border-radius: 24px;
+    overflow: hidden;
+    background: radial-gradient(circle at 12% 18%, rgba(45, 212, 191, 0.25), transparent 42%),
+                radial-gradient(circle at 88% 82%, rgba(99, 102, 241, 0.28), transparent 45%),
+                linear-gradient(135deg, #0f172a 0%, #115e59 55%, #0d9488 100%);
+    color: #ffffff;
+    padding: 2.75rem 2.25rem;
+    box-shadow: var(--sk-shadow-lg);
+}
+
+.sk-pub-hero h1,
+.sk-pub-hero p {
+    color: #ffffff;
+}
+
+.sk-hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(8px);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #f0fdfa;
+}
+
+/* Filter Card */
+.sk-filter-card {
+    background-color: var(--sk-surface);
+    border: 1px solid var(--sk-border);
+    border-radius: 18px;
+    box-shadow: var(--sk-shadow-md);
+    padding: 1.25rem 1.35rem;
+}
+
+/* Room Marketplace Card */
+.sk-room-card,
+.card-custom {
+    background-color: var(--sk-surface);
+    border: 1px solid var(--sk-border);
+    border-radius: 18px;
+    box-shadow: var(--sk-shadow-sm);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    overflow: hidden;
+}
+
+.sk-room-card:hover,
+.card-custom:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--sk-shadow-lg);
+    border-color: var(--sk-brand-border);
+}
+
+.sk-room-cover {
+    height: 196px;
+    position: relative;
+    background: linear-gradient(135deg, #ccfbf1 0%, #e0e7ff 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+[data-bs-theme="dark"] .sk-room-cover {
+    background: linear-gradient(135deg, #134e4a 0%, #1e1b4b 100%);
+}
+
+.sk-room-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.sk-verified-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.28rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: rgba(15, 23, 42, 0.72);
+    color: #ffffff;
+    backdrop-filter: blur(8px);
+}
+
+.sk-facility-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.22rem 0.58rem;
+    border-radius: 8px;
+    font-size: 0.74rem;
+    font-weight: 500;
+    background-color: var(--sk-surface-subtle);
+    color: var(--sk-text-muted);
+    border: 1px solid var(--sk-border);
+}
+
+.badge-available {
+    background-color: #dcfce7;
+    color: #15803d;
+    font-weight: 600;
+}
+
+[data-bs-theme="dark"] .badge-available {
+    background-color: rgba(34, 197, 94, 0.2);
+    color: #86efac;
+}
+
+.badge-dp {
+    background-color: #e0e7ff;
+    color: #4338ca;
+    font-weight: 600;
+}
+
+[data-bs-theme="dark"] .badge-dp {
+    background-color: rgba(99, 102, 241, 0.22);
+    color: #c7d2fe;
+}
+
+/* SaaS Owner CTA Banner on Marketplace */
+.sk-saas-cta {
+    border-radius: 22px;
+    background: linear-gradient(135deg, #1e293b 0%, #0f766e 100%);
+    color: #ffffff;
+    padding: 2rem 2.25rem;
+    box-shadow: var(--sk-shadow-md);
+}
+
+.sk-saas-cta h3,
+.sk-saas-cta p {
+    color: #ffffff;
+}
+
+/* Modal Rental Option Cards */
+.rental-option-card {
+    display: block;
+    cursor: pointer;
+    border: 1.5px solid var(--sk-border);
+    border-radius: 12px;
+    padding: 0.85rem;
+    background-color: var(--sk-surface);
+    transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.rental-option-card:hover {
+    border-color: var(--sk-brand);
+}
+
+.btn-check:checked + .rental-option-card {
+    border-color: var(--sk-brand);
+    background-color: var(--sk-brand-soft);
+    box-shadow: 0 0 0 2px var(--sk-brand-soft);
+}
+
+/* Public Footer */
+.sk-pub-footer {
+    margin-top: auto;
+    background-color: var(--sk-surface);
+    border-top: 1px solid var(--sk-border);
+    padding: 2rem 0;
+    color: var(--sk-text-muted);
+    font-size: 0.86rem;
+}
+
+@media (max-width: 767.98px) {
+    .sk-pub-hero {
+        padding: 1.85rem 1.35rem;
+        border-radius: 18px;
+    }
+
+    .sk-saas-cta {
+        padding: 1.5rem 1.35rem;
+    }
+}

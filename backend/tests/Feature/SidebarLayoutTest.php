@@ -106,7 +106,7 @@ class SidebarLayoutTest extends TestCase
     public function test_active_route_highlight_on_sidebar(): void
     {
         $admin = User::factory()->create([
-            'role' => Role::SUPER_ADMIN,
+            'role' => Role::MASTER_ADMIN,
             'name' => 'Super Administrator',
         ]);
 

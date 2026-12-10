@@ -23,6 +23,7 @@ class PropertyAndBookingApiTest extends TestCase
             'address' => 'Jl. Mawar 10',
             'city' => 'Malang',
             'is_active' => true,
+            'marketplace_status' => Property::MARKETPLACE_APPROVED,
         ]);
 
         $response = $this->getJson('/api/v1/properties');

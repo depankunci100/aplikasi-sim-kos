@@ -118,6 +118,9 @@ class DashboardController extends Controller
             $calendarMonth
         );
 
+        // Ringkasan kuota SaaS untuk user saat ini
+        $saasUsage = app(\App\Services\Saas\SubscriptionService::class)->getUsageForUser($user);
+
         return view('dashboard.index', compact(
             'user',
             'roomStats',
@@ -128,7 +131,8 @@ class DashboardController extends Controller
             'propertiesList',
             'propertyFilter',
             'calendarData',
-            'calendarMonth'
+            'calendarMonth',
+            'saasUsage'
         ));
     }
 

@@ -7,14 +7,27 @@
     <!-- Header Page -->
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
-            <h1 class="h3 fw-bold text-dark mb-1">Master Kamar & Unit Hunian</h1>
+            <h1 class="h3 fw-bold mb-1">Master Kamar & Unit Hunian</h1>
             <p class="text-muted mb-0 small">Kelola data kamar, harga sewa, fasilitas, status hunian, dan ketersediaan booking.</p>
         </div>
-        <div class="d-flex align-items-center gap-2">
-            <button type="button" class="btn btn-primary-teal d-flex align-items-center gap-2 shadow-sm" data-bs-toggle="offcanvas" data-bs-target="#roomDrawer">
-                <i class="bi bi-plus-circle fs-6"></i>
-                <span class="fw-semibold">Tambah Kamar</span>
-            </button>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            @if(isset($saasUsage) && $saasUsage['max_rooms'] !== null && !$saasUsage['is_master_admin'])
+                <span class="badge bg-body-secondary text-body px-3 py-2 rounded-3">
+                    Kuota Paket {{ $saasUsage['plan']->name }}: <strong>{{ $saasUsage['rooms_count'] }} / {{ $saasUsage['max_rooms'] }} Kamar</strong>
+                </span>
+            @endif
+
+            @if(!isset($saasUsage) || $saasUsage['can_add_room'])
+                <button type="button" class="btn btn-primary-teal d-flex align-items-center gap-2 shadow-sm rounded-3" data-bs-toggle="offcanvas" data-bs-target="#roomDrawer">
+                    <i class="bi bi-plus-circle fs-6"></i>
+                    <span class="fw-semibold">Tambah Kamar</span>
+                </button>
+            @else
+                <a href="{{ route('dashboard.subscription.index') }}" class="btn btn-warning d-flex align-items-center gap-2 shadow-sm rounded-3 fw-semibold">
+                    <i class="bi bi-lock-fill"></i>
+                    <span>Batas 5 Kamar Tercapai — Upgrade Pro</span>
+                </a>
+            @endif
         </div>
     </div>
 

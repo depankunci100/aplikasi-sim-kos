@@ -11,7 +11,13 @@ class Property extends Model
 {
     use HasFactory;
 
+    public const MARKETPLACE_DRAFT = 'draft';
+    public const MARKETPLACE_PENDING = 'pending';
+    public const MARKETPLACE_APPROVED = 'approved';
+    public const MARKETPLACE_REJECTED = 'rejected';
+
     protected $fillable = [
+        'owner_id',
         'code',
         'name',
         'type',
@@ -25,6 +31,11 @@ class Property extends Model
         'rules',
         'facilities',
         'is_active',
+        'marketplace_status',
+        'marketplace_submitted_at',
+        'marketplace_reviewed_at',
+        'marketplace_reviewed_by',
+        'marketplace_rejection_reason',
         'dp_required',
         'dp_type',
         'dp_amount',
@@ -38,6 +49,8 @@ class Property extends Model
         'latitude' => 'decimal:7',
         'longitude' => 'decimal:7',
         'is_active' => 'boolean',
+        'marketplace_submitted_at' => 'datetime',
+        'marketplace_reviewed_at' => 'datetime',
         'dp_required' => 'boolean',
         'dp_amount' => 'decimal:2',
         'dp_percentage' => 'decimal:2',
@@ -146,9 +159,40 @@ class Property extends Model
         return $this->hasMany(JournalEntry::class);
     }
 
+    public function owner(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    public function marketplaceReviewer(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'marketplace_reviewed_by');
+    }
+
+    public function isMarketplaceApproved(): bool
+    {
+        return $this->is_active && $this->marketplace_status === self::MARKETPLACE_APPROVED;
+    }
+
+    public function marketplaceStatusLabel(): string
+    {
+        return match ($this->marketplace_status) {
+            self::MARKETPLACE_APPROVED => 'Tayang di Marketplace',
+            self::MARKETPLACE_PENDING => 'Menunggu Izin Master Admin',
+            self::MARKETPLACE_REJECTED => 'Ditolak Marketplace',
+            default => 'Draft (Belum Tayang)',
+        };
+    }
+
     public function scopeActive($query)
     {
         return $query->where('properties.is_active', true);
+    }
+
+    public function scopeMarketplaceApproved($query)
+    {
+        return $query->where('properties.is_active', true)
+            ->where('properties.marketplace_status', self::MARKETPLACE_APPROVED);
     }
 }
 

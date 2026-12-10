@@ -42,7 +42,7 @@ class UtilityMeterTest extends TestCase
 
         Storage::fake('local');
 
-        $this->superAdmin = User::factory()->create(['role' => Role::SUPER_ADMIN, 'name' => 'Super Admin']);
+        $this->superAdmin = User::factory()->create(['role' => Role::MASTER_ADMIN, 'name' => 'Super Admin']);
         $this->owner = User::factory()->create(['role' => Role::OWNER, 'name' => 'Owner Kos']);
         $this->staff = User::factory()->create(['role' => Role::STAFF, 'name' => 'Staff Kos']);
         $this->tenant = User::factory()->create(['role' => Role::TENANT, 'name' => 'Penyewa Kamar 101']);

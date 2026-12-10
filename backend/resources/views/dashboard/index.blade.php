@@ -5,13 +5,18 @@
 @section('content')
 <div class="row align-items-center mb-4">
     <div class="col-md-7">
-        <h3 class="fw-bold text-dark mb-1">Ringkasan Operasional</h3>
+        <h3 class="fw-bold mb-1">Ringkasan Operasional</h3>
         <p class="text-muted mb-0">
-            Selamat datang, <strong class="text-dark">{{ $user->name }}</strong>. Anda bertindak sebagai 
-            <span class="badge bg-primary-teal text-white">{{ $user->role->label() }}</span>
+            Selamat datang, <strong>{{ $user->name }}</strong>. Anda bertindak sebagai
+            <span class="badge bg-primary-teal">{{ $user->role->label() }}</span>
         </p>
     </div>
-    <div class="col-md-5 text-md-end mt-3 mt-md-0">
+    <div class="col-md-5 text-md-end mt-3 mt-md-0 d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
+        @if($user->isMasterAdmin())
+            <a href="{{ route('dashboard.saas.index') }}" class="btn btn-sm btn-primary-teal rounded-3">
+                <i class="bi bi-cpu me-1"></i> Buka Command Center SaaS
+            </a>
+        @endif
         @if(count($propertiesList) > 1)
         <form method="GET" action="{{ route('dashboard.index') }}" class="d-inline-flex gap-2">
             <select name="property_id" class="form-select form-select-sm" onchange="this.form.submit()">
@@ -22,12 +27,34 @@
             </select>
         </form>
         @else
-            <span class="badge bg-light text-dark border p-2">
+            <span class="badge bg-body-secondary text-body border px-3 py-2 rounded-3">
                 <i class="bi bi-geo-alt-fill text-danger me-1"></i> {{ $propertiesList->first()->name ?? 'Cabang Utama' }}
             </span>
         @endif
     </div>
 </div>
+
+@if(isset($saasUsage) && $saasUsage['is_free'] && !$user->isMasterAdmin() && !$user->isTenant())
+<div class="sk-upgrade-banner mb-4">
+    <div class="row align-items-center g-3">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge bg-white bg-opacity-25 text-white">Paket Free Aktif</span>
+                <span class="small text-white-50">Kuota Kamar: <strong class="text-white">{{ $saasUsage['rooms_count'] }} / {{ $saasUsage['max_rooms'] }}</strong></span>
+            </div>
+            <h5 class="fw-bold mb-1">Buka Kamar Unlimited & Laporan Keuangan Lengkap dengan Paket Pro</h5>
+            <p class="small mb-0 text-white-50">
+                Pada paket Free Anda melihat KPI ringkas di Dashboard Utama dan maksimal {{ $saasUsage['max_rooms'] }} kamar. Upgrade ke Pro untuk membuka Dashboard Keuangan, Laporan Arus Kas, Laba Rugi, Ekspor CSV, dan Akuntansi Double-Entry.
+            </p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+            <a href="{{ route('dashboard.subscription.index') }}" class="btn btn-light text-dark fw-bold rounded-3 px-4">
+                <i class="bi bi-rocket-takeoff text-primary-teal me-1"></i> Upgrade ke Pro
+            </a>
+        </div>
+    </div>
+</div>
+@endif
 
 <!-- KPI Metrics Cards Row -->
 <div class="row g-3 mb-4">
@@ -90,7 +117,7 @@
                     <h4 class="fw-bold my-1 text-primary-teal">{{ $roomStats['available'] }} / {{ $roomStats['total'] }}</h4>
                     <span class="small text-muted">{{ $roomStats['occupied'] }} Terisi • {{ $roomStats['dirty'] }} Perlu Bersih</span>
                 </div>
-                <div class="p-2 bg-teal-subtle text-primary-teal rounded-3" style="background-color: #f0fdfa;">
+                <div class="p-2 bg-teal-subtle rounded-3">
                     <i class="bi bi-door-open fs-4"></i>
                 </div>
             </div>

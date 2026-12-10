@@ -35,7 +35,7 @@ class Phase10TenantExperienceTest extends TestCase
     {
         parent::setUp();
 
-        $this->admin = User::factory()->create(['role' => Role::SUPER_ADMIN]);
+        $this->admin = User::factory()->create(['role' => Role::MASTER_ADMIN]);
         $this->manager = User::factory()->create(['role' => Role::MANAGER]);
         $this->staff = User::factory()->create(['role' => Role::STAFF]);
         $this->tenant = User::factory()->create(['role' => Role::TENANT]);

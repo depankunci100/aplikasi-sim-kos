@@ -1,180 +1,162 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-bs-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Katalog Kamar & Pemesanan') — SIM Kos & Guesthouse</title>
-    <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <!-- Google Fonts Inter -->
+    <title>@yield('title', 'Marketplace Kamar Kos & Guesthouse') — SIM Kos & Guesthouse</title>
+
+    <!-- Early Theme Sync -->
+    <script>
+        (function () {
+            var theme = localStorage.getItem('simkos_theme') ||
+                (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-bs-theme', theme);
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #f8fafc;
-            color: #1e293b;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-        .navbar-public {
-            background: #ffffff;
-            border-bottom: 1px solid #e2e8f0;
-            padding: 0.85rem 0;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
-        }
-        .navbar-brand-badge {
-            background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
-            color: #fff;
-            width: 38px;
-            height: 38px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 10px;
-            font-weight: 700;
-        }
-        .btn-teal {
-            background-color: #0d9488;
-            border-color: #0d9488;
-            color: #fff;
-            font-weight: 500;
-        }
-        .btn-teal:hover {
-            background-color: #0f766e;
-            border-color: #0f766e;
-            color: #fff;
-        }
-        .btn-outline-teal {
-            border-color: #0d9488;
-            color: #0d9488;
-            font-weight: 500;
-        }
-        .btn-outline-teal:hover {
-            background-color: #0d9488;
-            color: #fff;
-        }
-        .card-custom {
-            border: 1px solid #e2e8f0;
-            border-radius: 14px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
-            background: #fff;
-        }
-        .card-custom:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 20px -5px rgba(0,0,0,0.08);
-        }
-        .badge-available {
-            background-color: #dcfce7;
-            color: #15803d;
-            font-weight: 600;
-        }
-        .badge-dp {
-            background-color: #e0e7ff;
-            color: #4338ca;
-            font-weight: 600;
-        }
-        .footer-public {
-            background: #ffffff;
-            border-top: 1px solid #e2e8f0;
-            margin-top: auto;
-            padding: 1.5rem 0;
-            color: #64748b;
-            font-size: 0.875rem;
-        }
-    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5.3.3 & Bootstrap Icons (Single Framework, Zero Conflict) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- SIM KOS Public Design System -->
+    <link rel="stylesheet" href="{{ asset('css/simkos-tokens.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/simkos-public.css') }}">
+
     @stack('styles')
 </head>
-<body>
-    <!-- Navbar Publik -->
-    <header class="navbar navbar-expand-lg navbar-public sticky-top">
+<body class="sk-public">
+    <!-- Sticky Modern Public Navbar -->
+    <header class="navbar navbar-expand-lg sk-pub-navbar">
         <div class="container">
-            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark text-decoration-none" href="{{ route('public.catalog') }}">
-                <span class="navbar-brand-badge">
+            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-decoration-none me-4" href="{{ route('public.catalog') }}">
+                <span class="sk-pub-brand-icon">
                     <i class="bi bi-houses-fill"></i>
                 </span>
-                <span>SIM Kos & Guesthouse</span>
+                <span class="lh-1">
+                    <span class="d-block fw-bold" style="font-size: 1.05rem; letter-spacing: -0.02em;">SIM Kos</span>
+                    <small class="text-muted fw-normal" style="font-size: 0.72rem;">Marketplace & SaaS</small>
+                </span>
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navPublicContent" aria-controls="navPublicContent" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
+
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#publicNav" aria-label="Buka Navigasi">
+                <i class="bi bi-list fs-4"></i>
             </button>
-            <div class="collapse navbar-collapse" id="navPublicContent">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4">
+
+            <div class="collapse navbar-collapse" id="publicNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1">
                     <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('public.catalog') ? 'active fw-semibold text-teal' : 'text-secondary' }}" href="{{ route('public.catalog') }}">
+                        <a class="nav-link fw-semibold px-3 rounded-3 {{ request()->routeIs('public.catalog', 'public.home') ? 'active text-primary-teal' : '' }}" href="{{ route('public.catalog') }}">
                             <i class="bi bi-grid me-1"></i> Katalog Kamar
                         </a>
                     </li>
                 </ul>
-                <div class="d-flex align-items-center gap-2">
-                    <form action="#" method="GET" class="d-flex gap-1" onsubmit="event.preventDefault(); trackWithPrompt();">
-                        <input type="text" id="trackTokenInput" class="form-control form-control-sm" placeholder="Nomor Token Pelacakan..." style="width: 200px;">
-                        <button type="button" onclick="trackWithPrompt()" class="btn btn-sm btn-outline-secondary" title="Lacak Pemesanan">
+
+                <div class="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2 mt-2 mt-lg-0">
+                    <!-- Quick Tracking Form -->
+                    <form id="quickTrackForm" class="d-flex gap-1" onsubmit="event.preventDefault(); var t = this.token.value.trim(); if (t) window.location.href = '{{ url('/booking/track') }}/' + encodeURIComponent(t);">
+                        <input type="text" name="token" class="form-control form-control-sm rounded-3" placeholder="Lacak token booking..." style="min-width: 185px;">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary rounded-3" title="Lacak Pemesanan">
                             <i class="bi bi-search"></i>
                         </button>
                     </form>
-                    <a href="{{ route('login') }}" class="btn btn-sm btn-teal ms-2">
-                        <i class="bi bi-box-arrow-in-right me-1"></i> Masuk Staf / Penyewa
-                    </a>
+
+                    <!-- Theme Toggle -->
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" id="publicThemeToggleBtn" title="Ganti Mode Gelap/Terang" aria-label="Ganti Tema">
+                        <i class="bi bi-moon-stars" id="publicThemeToggleIcon"></i>
+                    </button>
+
+                    @auth
+                        <a href="{{ auth()->user()->isMasterAdmin() ? route('dashboard.saas.index') : route('dashboard.index') }}" class="btn btn-sm btn-teal rounded-3 px-3">
+                            <i class="bi bi-speedometer2 me-1"></i> Dashboard
+                        </a>
+                    @else
+                        <a href="{{ route('register') }}" class="btn btn-sm btn-outline-teal rounded-3 px-3">
+                            <i class="bi bi-building-add me-1"></i> Daftarkan Kos
+                        </a>
+                        <a href="{{ route('login') }}" class="btn btn-sm btn-teal rounded-3 px-3">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Masuk
+                        </a>
+                    @endauth
                 </div>
             </div>
         </div>
     </header>
 
-    <!-- Flash Alerts -->
-    <div class="container mt-3">
+    <!-- Main Content -->
+    <main class="py-4 flex-grow-1">
         @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
-            <i class="bi bi-check-circle-fill fs-5"></i>
-            <div>{{ session('success') }}</div>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
+            <div class="container mb-3">
+                <div class="alert alert-success alert-dismissible fade show rounded-3 d-flex align-items-center gap-2" role="alert">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <div>{{ session('success') }}</div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            </div>
         @endif
 
         @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
-            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
-            <div>{{ session('error') }}</div>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
+            <div class="container mb-3">
+                <div class="alert alert-danger alert-dismissible fade show rounded-3 d-flex align-items-center gap-2" role="alert">
+                    <i class="bi bi-exclamation-octagon-fill"></i>
+                    <div>{{ session('error') }}</div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            </div>
         @endif
-    </div>
 
-    <!-- Main Content -->
-    <main class="py-4">
         @yield('content')
     </main>
 
-    <!-- Footer Publik -->
-    <footer class="footer-public">
-        <div class="container d-flex flex-wrap justify-content-between align-items-center">
-            <div>
-                &copy; {{ date('Y') }} SIM Kos & Guesthouse. Sistem Manajemen Kamar & Booking Terintegrasi.
-            </div>
-            <div class="d-flex gap-3">
-                <a href="{{ route('public.catalog') }}" class="text-secondary text-decoration-none">Katalog</a>
-                <a href="{{ route('login') }}" class="text-secondary text-decoration-none">Portal Staf</a>
+    <!-- Footer -->
+    <footer class="sk-pub-footer">
+        <div class="container">
+            <div class="row align-items-center g-3">
+                <div class="col-md-6 text-center text-md-start">
+                    <div class="fw-bold text-body mb-1">SIM Kos & Guesthouse</div>
+                    <div>Platform SaaS Manajemen Properti & Marketplace Hunian Terverifikasi Master Admin.</div>
+                </div>
+                <div class="col-md-6 text-center text-md-end d-flex justify-content-center justify-content-md-end gap-3 flex-wrap">
+                    <a href="{{ route('public.catalog') }}" class="text-decoration-none text-muted">Katalog Marketplace</a>
+                    <a href="{{ route('register') }}" class="text-decoration-none text-muted">Daftar Owner (Gratis)</a>
+                    <a href="{{ route('login') }}" class="text-decoration-none text-muted">Portal Login</a>
+                </div>
             </div>
         </div>
     </footer>
 
-    <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        function trackWithPrompt() {
-            var val = document.getElementById('trackTokenInput').value.trim();
-            if (val) {
-                window.location.href = "{{ url('/booking/track') }}/" + encodeURIComponent(val);
-            } else {
-                alert('Silakan masukkan access token pemesanan Anda.');
+        (function () {
+            function syncPublicThemeIcon(theme) {
+                var icon = document.getElementById('publicThemeToggleIcon');
+                if (!icon) return;
+                icon.className = theme === 'dark' ? 'bi bi-sun-fill text-warning' : 'bi bi-moon-stars';
             }
-        }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                var current = document.documentElement.getAttribute('data-bs-theme') || 'light';
+                syncPublicThemeIcon(current);
+
+                var btn = document.getElementById('publicThemeToggleBtn');
+                if (btn) {
+                    btn.addEventListener('click', function () {
+                        var now = document.documentElement.getAttribute('data-bs-theme') || 'light';
+                        var next = now === 'dark' ? 'light' : 'dark';
+                        document.documentElement.setAttribute('data-bs-theme', next);
+                        document.documentElement.setAttribute('data-theme', next);
+                        localStorage.setItem('simkos_theme', next);
+                        syncPublicThemeIcon(next);
+                    });
+                }
+            });
+        })();
     </script>
     @stack('scripts')
 </body>

@@ -94,7 +94,7 @@ class AccountingAndJournalEngineTest extends TestCase
             'email' => 'admin@test.id',
             'phone' => '0811000001',
             'password' => bcrypt('password'),
-            'role' => Role::SUPER_ADMIN,
+            'role' => Role::MASTER_ADMIN,
             'is_active' => true,
         ]);
 

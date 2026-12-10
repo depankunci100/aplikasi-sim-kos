@@ -14,6 +14,9 @@ use App\Http\Controllers\Web\BookingWebController;
 use App\Http\Controllers\Web\DepositWebController;
 use App\Http\Controllers\Web\PublicWebController;
 use App\Http\Controllers\Web\AssetWebController;
+use App\Http\Controllers\Web\MasterAdminSaasController;
+use App\Http\Controllers\Web\PropertyWebController;
+use App\Http\Controllers\Web\SubscriptionWebController;
 use Illuminate\Support\Facades\Route;
 
 // Public Website: Catalog, Room Detail & Guest Booking
@@ -24,9 +27,11 @@ Route::get('/booking/create', [PublicWebController::class, 'bookingForm'])->name
 Route::post('/booking/create', [PublicWebController::class, 'submitBooking'])->name('public.booking.submit');
 Route::get('/booking/track/{token}', [PublicWebController::class, 'trackBooking'])->name('public.booking.track');
 
-// Authentication Web Routes
+// Authentication & Owner Registration Web Routes
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
+Route::post('/register', [AuthController::class, 'register'])->name('register.post');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Web Dashboard Protected Routes
@@ -34,6 +39,38 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
     // Main Unified Dashboard & Okupansi Kalender
     Route::get('/', [DashboardController::class, 'index'])->name('index');
     Route::get('/calendar-data', [DashboardController::class, 'calendarData'])->name('calendar-data');
+
+    // SaaS Master Admin Control Panel (Khusus Master Admin)
+    Route::middleware('role:master_admin')->prefix('saas')->name('saas.')->group(function () {
+        Route::get('/', [MasterAdminSaasController::class, 'index'])->name('index');
+        Route::get('/tenants', [MasterAdminSaasController::class, 'tenants'])->name('tenants');
+        Route::post('/tenants/{owner}/plan', [MasterAdminSaasController::class, 'updateTenantPlan'])->name('tenants.plan');
+        Route::post('/tenants/{owner}/toggle', [MasterAdminSaasController::class, 'toggleTenantStatus'])->name('tenants.toggle');
+        Route::get('/upgrades', [MasterAdminSaasController::class, 'upgrades'])->name('upgrades');
+        Route::post('/upgrades/{upgradeRequest}/approve', [MasterAdminSaasController::class, 'approveUpgrade'])->name('upgrades.approve');
+        Route::post('/upgrades/{upgradeRequest}/reject', [MasterAdminSaasController::class, 'rejectUpgrade'])->name('upgrades.reject');
+        Route::get('/marketplace', [MasterAdminSaasController::class, 'marketplace'])->name('marketplace');
+        Route::post('/marketplace/{property}/approve', [MasterAdminSaasController::class, 'approveMarketplace'])->name('marketplace.approve');
+        Route::post('/marketplace/{property}/reject', [MasterAdminSaasController::class, 'rejectMarketplace'])->name('marketplace.reject');
+        Route::post('/marketplace/{property}/unpublish', [MasterAdminSaasController::class, 'unpublishMarketplace'])->name('marketplace.unpublish');
+        Route::get('/plans', [MasterAdminSaasController::class, 'plans'])->name('plans');
+        Route::put('/plans/{plan}', [MasterAdminSaasController::class, 'updatePlan'])->name('plans.update');
+    });
+
+    // Portal Langganan SaaS & Pengajuan Upgrade (Owner & Staf)
+    Route::middleware('role:master_admin,owner,manager,receptionist,staff')->prefix('subscription')->name('subscription.')->group(function () {
+        Route::get('/', [SubscriptionWebController::class, 'index'])->name('index');
+        Route::post('/upgrade', [SubscriptionWebController::class, 'requestUpgrade'])->name('upgrade');
+    });
+
+    // Master Properti & Pengajuan Tayang Marketplace
+    Route::middleware('role:master_admin,owner,manager')->prefix('properties')->name('properties.')->group(function () {
+        Route::get('/', [PropertyWebController::class, 'index'])->name('index');
+        Route::post('/', [PropertyWebController::class, 'store'])->name('store');
+        Route::put('/{property}', [PropertyWebController::class, 'update'])->name('update');
+        Route::post('/{property}/submit-marketplace', [PropertyWebController::class, 'submitMarketplace'])->name('submit-marketplace');
+        Route::post('/{property}/withdraw-marketplace', [PropertyWebController::class, 'withdrawMarketplace'])->name('withdraw-marketplace');
+    });
 
     // Pemesanan Kamar (Booking) Management
     Route::prefix('bookings')->name('bookings.')->group(function () {
@@ -68,8 +105,8 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
     Route::get('/settlements', [DepositWebController::class, 'settlementsIndex'])->name('settlements.index');
     Route::get('/settlements/{id}', [DepositWebController::class, 'settlementShow'])->name('settlements.show')->whereNumber('id');
 
-    // Payments Verification Queue & Actions (Kasir, Manager, Owner, Super Admin)
-    Route::middleware('role:super_admin,owner,manager,receptionist')->group(function () {
+    // Payments Verification Queue & Actions (Kasir, Manager, Owner, Master Admin)
+    Route::middleware('role:master_admin,owner,manager,receptionist')->group(function () {
         Route::get('/payments', [PaymentVerificationController::class, 'index'])->name('payments.index');
         Route::get('/payments/{id}', [PaymentVerificationController::class, 'show'])->name('payments.show');
         Route::get('/payments/{id}/proof', [PaymentVerificationController::class, 'streamProof'])->name('payments.proof');
@@ -81,8 +118,8 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
     Route::get('/invoices', [InvoiceWebController::class, 'index'])->name('invoices.index');
     Route::get('/invoices/{id}', [InvoiceWebController::class, 'show'])->name('invoices.show');
 
-    // Room Inspections & Checklist (Staff, Kasir, Manager, Owner, Super Admin)
-    Route::middleware('role:super_admin,owner,manager,receptionist,staff')->group(function () {
+    // Room Inspections & Checklist (Staff, Kasir, Manager, Owner, Master Admin)
+    Route::middleware('role:master_admin,owner,manager,receptionist,staff')->group(function () {
         Route::get('/inspections', [InspectionWebController::class, 'index'])->name('inspections.index');
         Route::get('/inspections/create', [InspectionWebController::class, 'create'])->name('inspections.create');
         Route::post('/inspections', [InspectionWebController::class, 'store'])->name('inspections.store');
@@ -97,8 +134,8 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
         Route::get('/inspections/{id}/compare', [InspectionWebController::class, 'compare'])->name('inspections.compare');
     });
 
-    // Master Gedung / Buildings (Staff, Kasir, Manager, Owner, Super Admin)
-    Route::middleware('role:super_admin,owner,manager,receptionist,staff')->prefix('buildings')->name('buildings.')->group(function () {
+    // Master Gedung / Buildings (Staff, Kasir, Manager, Owner, Master Admin)
+    Route::middleware('role:master_admin,owner,manager,receptionist,staff')->prefix('buildings')->name('buildings.')->group(function () {
         Route::get('/', [\App\Http\Controllers\Web\BuildingWebController::class, 'index'])->name('index');
         Route::post('/', [\App\Http\Controllers\Web\BuildingWebController::class, 'store'])->name('store');
         Route::put('/{building}', [\App\Http\Controllers\Web\BuildingWebController::class, 'update'])->name('update');
@@ -106,8 +143,8 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
         Route::delete('/{building}', [\App\Http\Controllers\Web\BuildingWebController::class, 'destroy'])->name('destroy');
     });
 
-    // Master Kamar & Unit Hunian (Staff, Kasir, Manager, Owner, Super Admin)
-    Route::middleware('role:super_admin,owner,manager,receptionist,staff')->prefix('rooms')->name('rooms.')->group(function () {
+    // Master Kamar & Unit Hunian (Staff, Kasir, Manager, Owner, Master Admin)
+    Route::middleware('role:master_admin,owner,manager,receptionist,staff')->prefix('rooms')->name('rooms.')->group(function () {
         Route::get('/', [RoomWebController::class, 'index'])->name('index');
         Route::post('/', [RoomWebController::class, 'store'])->name('store');
         Route::get('/{id}', [RoomWebController::class, 'show'])->name('show');
@@ -119,8 +156,8 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
     Route::post('/rooms/{id}/status', [RoomWebController::class, 'updateStatus'])->name('rooms.status');
     Route::post('/rooms/{id}/toggle-active', [RoomWebController::class, 'toggleActive'])->name('rooms.toggle-active');
 
-    // Manajemen Aset Tetap, Inventaris & Depresiasi (Staff, Kasir, Manager, Owner, Super Admin)
-    Route::middleware('role:super_admin,owner,manager,receptionist,staff')->prefix('assets')->name('assets.')->group(function () {
+    // Manajemen Aset Tetap, Inventaris & Depresiasi (Staff, Kasir, Manager, Owner, Master Admin)
+    Route::middleware('role:master_admin,owner,manager,receptionist,staff')->prefix('assets')->name('assets.')->group(function () {
         Route::get('/', [AssetWebController::class, 'index'])->name('index');
         Route::post('/', [AssetWebController::class, 'store'])->name('store');
         Route::get('/{id}', [AssetWebController::class, 'show'])->name('show');
@@ -132,7 +169,7 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
     });
 
     // Utilities: Meters, Tariffs, Readings, Reviews & Invoicing
-    Route::middleware('role:super_admin,owner,manager,receptionist,staff')->prefix('utilities')->name('utilities.')->group(function () {
+    Route::middleware('role:master_admin,owner,manager,receptionist,staff')->prefix('utilities')->name('utilities.')->group(function () {
         // Meters
         Route::get('/meters', [UtilityWebController::class, 'indexMeters'])->name('meters.index');
         Route::get('/meters/create', [UtilityWebController::class, 'createMeter'])->name('meters.create');
@@ -210,8 +247,8 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
         Route::delete('/{id}', [\App\Http\Controllers\Web\AnnouncementWebController::class, 'destroy'])->name('destroy');
     });
 
-    // Phase 10: Tenant Password Recovery Action (Super Admin, Owner, Manager)
-    Route::middleware('role:super_admin,owner,manager')->group(function () {
+    // Phase 10: Tenant Password Recovery Action (Master Admin, Owner, Manager)
+    Route::middleware('role:master_admin,owner,manager')->group(function () {
         Route::post('/tenant/password-reset/initiate', [\App\Http\Controllers\Web\PasswordRecoveryWebController::class, 'initiate'])->name('tenant.password-reset.initiate');
     });
 
@@ -234,19 +271,21 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
         Route::get('/{id}/payments/{paymentId}/proof', [\App\Http\Controllers\Web\ExpenseWebController::class, 'paymentProof'])->name('payment-proof');
     });
 
-    // Phase 6: Owner Dashboard, Business Analytics & Financial Reports
-    Route::get('/finance', [\App\Http\Controllers\Web\FinanceWebController::class, 'dashboard'])->name('finance.index');
-    Route::prefix('reports')->name('reports.')->group(function () {
-        Route::get('/income', [\App\Http\Controllers\Web\FinanceWebController::class, 'incomeReport'])->name('income');
-        Route::get('/expenses', [\App\Http\Controllers\Web\FinanceWebController::class, 'expenseReport'])->name('expenses');
-        Route::get('/cash-flow', [\App\Http\Controllers\Web\FinanceWebController::class, 'cashFlowReport'])->name('cash-flow');
-        Route::get('/receivables', [\App\Http\Controllers\Web\FinanceWebController::class, 'receivablesReport'])->name('receivables');
-        Route::get('/operating-summary', [\App\Http\Controllers\Web\FinanceWebController::class, 'operatingSummaryReport'])->name('operating-summary');
-        Route::get('/export/{type}', [\App\Http\Controllers\Web\FinanceWebController::class, 'export'])->name('export');
+    // Phase 6: Owner Dashboard, Business Analytics & Financial Reports (Pro Feature Gate)
+    Route::middleware('saas.feature:financial_reports')->group(function () {
+        Route::get('/finance', [\App\Http\Controllers\Web\FinanceWebController::class, 'dashboard'])->name('finance.index');
+        Route::prefix('reports')->name('reports.')->group(function () {
+            Route::get('/income', [\App\Http\Controllers\Web\FinanceWebController::class, 'incomeReport'])->name('income');
+            Route::get('/expenses', [\App\Http\Controllers\Web\FinanceWebController::class, 'expenseReport'])->name('expenses');
+            Route::get('/cash-flow', [\App\Http\Controllers\Web\FinanceWebController::class, 'cashFlowReport'])->name('cash-flow');
+            Route::get('/receivables', [\App\Http\Controllers\Web\FinanceWebController::class, 'receivablesReport'])->name('receivables');
+            Route::get('/operating-summary', [\App\Http\Controllers\Web\FinanceWebController::class, 'operatingSummaryReport'])->name('operating-summary');
+            Route::get('/export/{type}', [\App\Http\Controllers\Web\FinanceWebController::class, 'export'])->name('export');
+        });
     });
 
-    // Phase 8: Accounting, Double-Entry General Journal & Reconciliation
-    Route::prefix('accounting')->name('accounting.')->group(function () {
+    // Phase 8: Accounting, Double-Entry General Journal & Reconciliation (Pro Feature Gate)
+    Route::middleware('saas.feature:accounting')->prefix('accounting')->name('accounting.')->group(function () {
         Route::get('/coa', [\App\Http\Controllers\Web\AccountingWebController::class, 'coa'])->name('coa');
         Route::post('/coa', [\App\Http\Controllers\Web\AccountingWebController::class, 'storeAccount'])->name('coa.store');
         Route::put('/coa/{id}', [\App\Http\Controllers\Web\AccountingWebController::class, 'updateAccount'])->name('coa.update');

@@ -12,7 +12,7 @@ class PropertyController extends ApiController
     public function index(Request $request): JsonResponse
     {
         $properties = Property::query()
-            ->where('is_active', true)
+            ->marketplaceApproved()
             ->withCount(['rooms as total_rooms', 'rooms as available_rooms' => function ($query) {
                 $query->where('status', 'available');
             }])
@@ -23,7 +23,7 @@ class PropertyController extends ApiController
 
     public function show(int $id): JsonResponse
     {
-        $property = Property::with(['roomTypes.rooms'])->find($id);
+        $property = Property::marketplaceApproved()->with(['roomTypes.rooms'])->find($id);
 
         if (!$property) {
             return $this->errorResponse('Properti tidak ditemukan.', 404);

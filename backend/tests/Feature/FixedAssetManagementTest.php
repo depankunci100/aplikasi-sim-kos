@@ -49,7 +49,7 @@ class FixedAssetManagementTest extends TestCase
         $this->journalPostingService = app(JournalPostingService::class);
 
         // Users
-        $this->superAdmin = User::factory()->create(['role' => Role::SUPER_ADMIN, 'is_active' => true]);
+        $this->superAdmin = User::factory()->create(['role' => Role::MASTER_ADMIN, 'is_active' => true]);
         $this->manager = User::factory()->create(['role' => Role::MANAGER, 'is_active' => true]);
         $this->tenant = User::factory()->create(['role' => Role::TENANT, 'is_active' => true]);
 

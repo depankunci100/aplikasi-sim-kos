@@ -94,6 +94,9 @@ class RoomService
             throw new DomainException('Anda tidak memiliki akses untuk menambah kamar pada cabang properti ini.');
         }
 
+        // Validasi kuota paket SaaS (Free maks. 5 kamar, Pro unlimited)
+        app(\App\Services\Saas\SubscriptionService::class)->assertCanCreateRoom($user, $propertyId);
+
         // Validasi keunikan nomor kamar per properti
         $roomNumber = trim($data['room_number']);
         $exists = Room::where('property_id', $propertyId)

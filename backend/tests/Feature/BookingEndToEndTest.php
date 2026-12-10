@@ -51,6 +51,7 @@ class BookingEndToEndTest extends TestCase
             'payment_deadline_hours' => 24,
             'deposit_amount' => 500000.00,
             'is_active' => true,
+            'marketplace_status' => Property::MARKETPLACE_APPROVED,
         ]);
 
         // 2. Setup Properti B (Tanpa DP)
@@ -65,6 +66,7 @@ class BookingEndToEndTest extends TestCase
             'payment_deadline_hours' => 12,
             'deposit_amount' => 0.00,
             'is_active' => true,
+            'marketplace_status' => Property::MARKETPLACE_APPROVED,
         ]);
 
         // 3. Room Types
@@ -117,7 +119,7 @@ class BookingEndToEndTest extends TestCase
         // 5. Users
         $this->superAdmin = User::factory()->create([
             'name' => 'Super Admin',
-            'role' => Role::SUPER_ADMIN,
+            'role' => Role::MASTER_ADMIN,
         ]);
 
         $this->staffA = User::factory()->create([
