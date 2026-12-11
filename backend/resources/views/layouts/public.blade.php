@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Marketplace Kamar Kos & Guesthouse') — SIM Kos & Guesthouse</title>
+    <title>@yield('title', 'Temukan Hunian Terbaik untukmu') — SewaHunian</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
     <!-- Early Theme Sync -->
     <script>
@@ -36,12 +37,12 @@
     <header class="navbar navbar-expand-lg sk-pub-navbar">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-decoration-none me-4" href="{{ route('public.catalog') }}">
-                <span class="sk-pub-brand-icon">
-                    <i class="bi bi-houses-fill"></i>
-                </span>
+                <img src="{{ asset('images/ruangkita-icon.svg') }}" alt="SewaHunian" width="40" height="40" class="flex-shrink-0" style="object-fit: contain;">
                 <span class="lh-1">
-                    <span class="d-block fw-bold" style="font-size: 1.05rem; letter-spacing: -0.02em;">SIM Kos</span>
-                    <small class="text-muted fw-normal" style="font-size: 0.72rem;">Marketplace & SaaS</small>
+                    <span class="d-block fw-bold" style="font-size: 1.15rem; letter-spacing: -0.02em;">
+                        <span class="rk-wordmark-primary">Sewa</span><span class="rk-wordmark-accent">Hunian</span>
+                    </span>
+                    <small class="text-muted fw-normal" style="font-size: 0.7rem;">Temukan Hunian Terbaik untukmu</small>
                 </span>
             </a>
 
@@ -119,8 +120,11 @@
         <div class="container">
             <div class="row align-items-center g-3">
                 <div class="col-md-6 text-center text-md-start">
-                    <div class="fw-bold text-body mb-1">SIM Kos & Guesthouse</div>
-                    <div>Platform SaaS Manajemen Properti & Marketplace Hunian Terverifikasi Master Admin.</div>
+                    <div class="d-inline-flex align-items-center gap-2 mb-1">
+                        <img src="{{ asset('images/ruangkita-icon.svg') }}" alt="SewaHunian" width="26" height="26" style="object-fit: contain;">
+                        <span class="fw-bold"><span class="rk-wordmark-primary">Sewa</span><span class="rk-wordmark-accent">Hunian</span></span>
+                    </div>
+                    <div>Temukan Hunian Terbaik untukmu — Kos, Apartemen, & Guesthouse Terverifikasi.</div>
                 </div>
                 <div class="col-md-6 text-center text-md-end d-flex justify-content-center justify-content-md-end gap-3 flex-wrap">
                     <a href="{{ route('public.catalog') }}" class="text-decoration-none text-muted">Katalog Marketplace</a>

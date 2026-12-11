@@ -100,8 +100,22 @@
                                 Rp {{ number_format($plan->price_monthly, 0, ',', '.') }}
                                 <span class="fs-6 fw-normal text-muted">/bulan</span>
                             </h4>
-                            @if($plan->price_yearly > 0)
-                                <div class="small text-muted">atau Rp {{ number_format($plan->price_yearly, 0, ',', '.') }} / tahun (lebih hemat)</div>
+                            @if($plan->isPro())
+                                <div class="d-flex flex-wrap gap-1 mt-2">
+                                    <span class="badge bg-body-secondary text-body border">
+                                        1 Bln: <strong>Rp {{ number_format($plan->price_monthly, 0, ',', '.') }}</strong>
+                                    </span>
+                                    @if($plan->price_semiannual > 0)
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                                            6 Bln: <strong>Rp {{ number_format($plan->price_semiannual, 0, ',', '.') }}</strong>
+                                        </span>
+                                    @endif
+                                    @if($plan->price_yearly > 0)
+                                        <span class="badge" style="background-color: rgba(255, 133, 0, 0.14); color: #FF8500; border: 1px solid rgba(255, 133, 0, 0.35);">
+                                            1 Thn: <strong>Rp {{ number_format($plan->price_yearly, 0, ',', '.') }}</strong> (Paling Hemat)
+                                        </span>
+                                    @endif
+                                </div>
                             @else
                                 <div class="small text-muted">Gratis selamanya</div>
                             @endif
@@ -181,9 +195,16 @@
                     <tr>
                         <td class="small">{{ $req->created_at->format('d M Y H:i') }}</td>
                         <td class="fw-semibold">{{ $req->requestedPlan?->name }}</td>
-                        <td class="small text-capitalize">{{ $req->billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan' }}</td>
+                        <td class="small">{{ $req->billingCycleLabel() }}</td>
                         <td class="fw-semibold">Rp {{ number_format($req->amount, 0, ',', '.') }}</td>
-                        <td class="small text-muted">{{ $req->payment_reference ?: '-' }}</td>
+                        <td class="small text-muted">
+                            <div>{{ $req->payment_reference ?: '-' }}</div>
+                            @if($req->payment_proof_path)
+                                <a href="{{ route('dashboard.subscription.upgrade.proof', $req) }}" target="_blank" class="badge bg-primary-subtle text-primary text-decoration-none mt-1">
+                                    <i class="bi bi-image me-1"></i>Lihat Bukti
+                                </a>
+                            @endif
+                        </td>
                         <td>
                             @if($req->status === 'approved')
                                 <span class="badge text-bg-success">Disetujui</span>
@@ -212,19 +233,89 @@
                 <h5 class="modal-title fw-bold"><i class="bi bi-rocket-takeoff text-primary-teal me-2"></i>Ajukan Upgrade ke Paket Pro</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form action="{{ route('dashboard.subscription.upgrade') }}" method="POST">
+            <form action="{{ route('dashboard.subscription.upgrade') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 <input type="hidden" name="requested_plan_id" value="{{ $proPlanModel->id }}">
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Pilih Siklus Tagihan</label>
-                        <select name="billing_cycle" class="form-select" required>
-                            <option value="monthly">Bulanan — Rp {{ number_format($proPlanModel->price_monthly, 0, ',', '.') }} / bulan</option>
-                            <option value="yearly">Tahunan — Rp {{ number_format($proPlanModel->price_yearly, 0, ',', '.') }} / tahun (Hemat 2 bulan)</option>
-                        </select>
+                        <label class="form-label small fw-semibold mb-2">Pilih Durasi Paket Pro</label>
+                        @php
+                            $saveSemi = max(0, ($proPlanModel->price_monthly * 6) - $proPlanModel->price_semiannual);
+                            $saveYear = max(0, ($proPlanModel->price_monthly * 12) - $proPlanModel->price_yearly);
+                        @endphp
+                        <div class="d-grid gap-2">
+                            <label class="p-3 rounded-3 border d-flex align-items-center justify-content-between gap-2" style="cursor: pointer; background-color: var(--sk-surface-subtle);">
+                                <div class="d-flex align-items-center gap-2">
+                                    <input class="form-check-input mt-0" type="radio" name="billing_cycle" value="monthly" checked>
+                                    <div>
+                                        <div class="fw-bold small">Per Bulan (1 Bulan)</div>
+                                        <div class="text-muted" style="font-size: 0.74rem;">Cocok untuk coba fitur Pro terlebih dahulu</div>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="fw-bold text-primary-teal">Rp {{ number_format($proPlanModel->price_monthly, 0, ',', '.') }}</div>
+                                    <div class="text-muted" style="font-size: 0.7rem;">/ 1 bulan</div>
+                                </div>
+                            </label>
+
+                            <label class="p-3 rounded-3 border d-flex align-items-center justify-content-between gap-2" style="cursor: pointer; background-color: var(--sk-surface-subtle);">
+                                <div class="d-flex align-items-center gap-2">
+                                    <input class="form-check-input mt-0" type="radio" name="billing_cycle" value="semiannual">
+                                    <div>
+                                        <div class="fw-bold small">
+                                            6 Bulan
+                                            @if($saveSemi > 0)
+                                                <span class="badge bg-primary-subtle text-primary ms-1">Hemat Rp {{ number_format($saveSemi, 0, ',', '.') }}</span>
+                                            @endif
+                                        </div>
+                                        <div class="text-muted" style="font-size: 0.74rem;">Aktif 6 bulan penuh tanpa repot perpanjang tiap bulan</div>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="fw-bold text-primary-teal">Rp {{ number_format($proPlanModel->price_semiannual, 0, ',', '.') }}</div>
+                                    <div class="text-muted" style="font-size: 0.7rem;">/ 6 bulan</div>
+                                </div>
+                            </label>
+
+                            <label class="p-3 rounded-3 d-flex align-items-center justify-content-between gap-2" style="cursor: pointer; background-color: var(--sk-surface-subtle); border: 1.5px solid #FF8500;">
+                                <div class="d-flex align-items-center gap-2">
+                                    <input class="form-check-input mt-0" type="radio" name="billing_cycle" value="yearly">
+                                    <div>
+                                        <div class="fw-bold small">
+                                            Setahun (12 Bulan)
+                                            @if($saveYear > 0)
+                                                <span class="badge ms-1 text-white" style="background-color: #FF8500;">Hemat Rp {{ number_format($saveYear, 0, ',', '.') }}</span>
+                                            @endif
+                                        </div>
+                                        <div class="text-muted" style="font-size: 0.74rem;">Pilihan paling hemat untuk operasional setahun penuh</div>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="fw-bold" style="color: #FF8500;">Rp {{ number_format($proPlanModel->price_yearly, 0, ',', '.') }}</div>
+                                    <div class="text-muted" style="font-size: 0.7rem;">/ 12 bulan</div>
+                                </div>
+                            </label>
+                        </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Referensi / Bukti Transfer (Opsional)</label>
+                        <label class="form-label small fw-semibold">
+                            Foto Bukti Pembayaran <span class="text-danger">*</span>
+                        </label>
+                        <input type="file" name="payment_proof" id="upgradePaymentProofInput" class="form-control form-control-sm" accept="image/jpeg,image/png,image/webp" required>
+                        <div class="form-text small">Format JPG, PNG, atau WEBP (maks. 5 MB).</div>
+                        <div id="upgradeProofPreviewWrap" class="mt-2 d-none">
+                            <div class="p-2 rounded-3 border text-center" style="background-color: var(--sk-surface-subtle);">
+                                <img id="upgradeProofPreviewImg" src="" alt="Preview Bukti Pembayaran" class="img-fluid rounded-2" style="max-height: 200px; object-fit: contain;">
+                                <div class="mt-1">
+                                    <button type="button" class="btn btn-xs btn-link text-danger text-decoration-none small p-0" id="upgradeProofRemoveBtn">
+                                        <i class="bi bi-trash me-1"></i>Hapus foto
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Referensi / Nomor Transaksi (Opsional)</label>
                         <input type="text" name="payment_reference" class="form-control" placeholder="Contoh: TRF-BCA-20261210-001">
                     </div>
                     <div class="mb-3">
@@ -243,5 +334,40 @@
         </div>
     </div>
 </div>
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const input = document.getElementById('upgradePaymentProofInput');
+    const wrap = document.getElementById('upgradeProofPreviewWrap');
+    const img = document.getElementById('upgradeProofPreviewImg');
+    const removeBtn = document.getElementById('upgradeProofRemoveBtn');
+
+    if (input && wrap && img) {
+        input.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            if (!file) {
+                wrap.classList.add('d-none');
+                img.src = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                img.src = e.target.result;
+                wrap.classList.remove('d-none');
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    if (removeBtn && input && wrap && img) {
+        removeBtn.addEventListener('click', function () {
+            input.value = '';
+            img.src = '';
+            wrap.classList.add('d-none');
+        });
+    }
+});
+</script>
+@endpush
 @endif
 @endsection

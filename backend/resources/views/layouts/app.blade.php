@@ -4,7 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') — SIM Kos & Guesthouse</title>
+    <title>@yield('title', 'Dashboard') — SewaHunian</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}" />
 
     <!-- Early Theme Sync (Zero Flash) -->
     <script>
@@ -55,12 +56,12 @@
         <!-- Brand Header -->
         <div class="sk-sidebar-brand">
             <a class="d-flex align-items-center gap-2 text-decoration-none" href="{{ route('dashboard.index') }}">
-                <span class="sk-brand-mark">
-                    <i class="bi bi-buildings-fill"></i>
-                </span>
+                <img src="{{ asset('images/ruangkita-icon.svg') }}" alt="SewaHunian" width="38" height="38" class="flex-shrink-0" style="object-fit: contain;" />
                 <div class="lh-1">
-                    <div class="fw-bold text-body" style="font-size: 1.05rem; letter-spacing: -0.02em;">SIM KOS</div>
-                    <small class="text-muted" style="font-size: 0.72rem;">& Guesthouse</small>
+                    <div class="fw-bold" style="font-size: 1.15rem; letter-spacing: -0.02em;">
+                        <span class="rk-wordmark-primary">Sewa</span><span class="rk-wordmark-accent">Hunian</span>
+                    </div>
+                    <small class="text-muted" style="font-size: 0.7rem;">Temukan Hunian Terbaik untukmu</small>
                 </div>
             </a>
             <button type="button" class="btn btn-sm btn-link text-muted d-xl-none p-1" id="sidebarCloseBtn" aria-label="Tutup Menu">
@@ -523,7 +524,7 @@
 
         <!-- Footer -->
         <footer class="sk-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div>&copy; {{ date('Y') }} <strong>SIM Kos & Guesthouse SaaS</strong>. Manajemen Properti Modern.</div>
+            <div>&copy; {{ date('Y') }} <strong>SewaHunian</strong>. Temukan Hunian Terbaik untukmu.</div>
             <div class="d-flex align-items-center gap-3">
                 <a href="{{ route('public.catalog') }}" target="_blank" class="text-decoration-none text-muted">Marketplace</a>
                 <span class="text-muted">v3.0 SaaS</span>

@@ -50,13 +50,18 @@
                             <span class="sk-badge-free">{{ $req->currentPlan?->name ?? 'Free' }}</span>
                             <i class="bi bi-arrow-right mx-1 text-muted"></i>
                             <span class="sk-badge-pro">{{ $req->requestedPlan?->name }}</span>
-                            <div class="small text-muted mt-1">Siklus: {{ $req->billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan' }}</div>
+                            <div class="small text-muted mt-1">Siklus: {{ $req->billingCycleLabel() }}</div>
                         </td>
                         <td>
                             <div class="fw-bold text-primary-teal">Rp {{ number_format($req->amount, 0, ',', '.') }}</div>
                             <div class="small text-muted">Ref: {{ $req->payment_reference ?: '-' }}</div>
+                            @if($req->payment_proof_path)
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle mt-1">
+                                    <i class="bi bi-image me-1"></i>Ada Foto Bukti
+                                </span>
+                            @endif
                             @if($req->payment_notes)
-                                <div class="small text-muted">{{ $req->payment_notes }}</div>
+                                <div class="small text-muted mt-1">{{ $req->payment_notes }}</div>
                             @endif
                         </td>
                         <td>
@@ -75,40 +80,20 @@
                         <td class="text-end">
                             @if($req->status === 'pending')
                                 <div class="d-inline-flex gap-1">
-                                    <form action="{{ route('dashboard.saas.upgrades.approve', $req) }}" method="POST" class="m-0">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm btn-success rounded-3">
-                                            <i class="bi bi-check-lg me-1"></i> Setujui & Aktifkan
-                                        </button>
-                                    </form>
+                                    <button type="button" class="btn btn-sm btn-primary-teal rounded-3" data-bs-toggle="modal" data-bs-target="#previewUpgradeModal{{ $req->id }}">
+                                        <i class="bi bi-eye me-1"></i> Preview & Setujui
+                                    </button>
                                     <button type="button" class="btn btn-sm btn-outline-danger rounded-3" data-bs-toggle="modal" data-bs-target="#rejectUpgradeModal{{ $req->id }}">
                                         Tolak
                                     </button>
                                 </div>
-
-                                <div class="modal fade" id="rejectUpgradeModal{{ $req->id }}" tabindex="-1">
-                                    <div class="modal-dialog modal-dialog-centered">
-                                        <div class="modal-content rounded-4">
-                                            <div class="modal-header">
-                                                <h6 class="modal-title fw-bold">Tolak Pengajuan Upgrade: {{ $req->user?->name }}</h6>
-                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                            </div>
-                                            <form action="{{ route('dashboard.saas.upgrades.reject', $req) }}" method="POST">
-                                                @csrf
-                                                <div class="modal-body text-start">
-                                                    <label class="form-label small fw-semibold">Alasan Penolakan</label>
-                                                    <textarea name="admin_notes" class="form-control" rows="3" required placeholder="Contoh: Bukti transfer belum diterima."></textarea>
-                                                </div>
-                                                <div class="modal-footer">
-                                                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
-                                                    <button type="submit" class="btn btn-sm btn-danger">Tolak</button>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
                             @else
-                                <span class="small text-muted">Diproses {{ $req->reviewed_at?->format('d M Y') }}</span>
+                                <div class="d-inline-flex align-items-center gap-2">
+                                    <span class="small text-muted">{{ $req->reviewed_at?->format('d M Y') }}</span>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" data-bs-toggle="modal" data-bs-target="#previewUpgradeModal{{ $req->id }}">
+                                        <i class="bi bi-eye me-1"></i> Preview
+                                    </button>
+                                </div>
                             @endif
                         </td>
                     </tr>
@@ -124,4 +109,32 @@
         <div class="card-footer">{{ $requests->links() }}</div>
     @endif
 </div>
+
+@foreach($requests as $req)
+    @include('dashboard.saas.partials.upgrade_preview_modal', ['req' => $req])
+
+    @if($req->status === 'pending')
+        <div class="modal fade" id="rejectUpgradeModal{{ $req->id }}" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content rounded-4">
+                    <div class="modal-header">
+                        <h6 class="modal-title fw-bold">Tolak Pengajuan Upgrade: {{ $req->user?->name }}</h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <form action="{{ route('dashboard.saas.upgrades.reject', $req) }}" method="POST">
+                        @csrf
+                        <div class="modal-body text-start">
+                            <label class="form-label small fw-semibold">Alasan Penolakan</label>
+                            <textarea name="admin_notes" class="form-control" rows="3" required placeholder="Contoh: Bukti transfer belum diterima."></textarea>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-sm btn-danger">Tolak</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @endif
+@endforeach
 @endsection

@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk — SIM Kos & Guesthouse SaaS</title>
+    <title>Masuk — SewaHunian</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -16,8 +17,8 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: radial-gradient(circle at 15% 20%, rgba(13, 148, 136, 0.16), transparent 40%),
-                        radial-gradient(circle at 85% 80%, rgba(79, 70, 229, 0.14), transparent 40%),
+            background: radial-gradient(circle at 15% 20%, rgba(23, 105, 210, 0.14), transparent 42%),
+                        radial-gradient(circle at 85% 80%, rgba(255, 133, 0, 0.14), transparent 42%),
                         var(--sk-bg);
             padding: 1.5rem;
         }
@@ -31,7 +32,7 @@
             background-color: var(--sk-surface);
         }
         .sk-auth-aside {
-            background: linear-gradient(145deg, #0f172a 0%, #115e59 58%, #0d9488 100%);
+            background: linear-gradient(145deg, #102B5C 0%, #1769D2 100%);
             color: #ffffff;
             padding: 2.75rem 2.25rem;
         }
@@ -45,12 +46,13 @@
             <div class="col-lg-5 sk-auth-aside d-none d-lg-flex flex-column justify-content-between">
                 <div>
                     <a href="{{ route('public.catalog') }}" class="d-inline-flex align-items-center gap-2 text-white text-decoration-none mb-4">
-                        <span class="d-inline-flex align-items-center justify-content-center rounded-3" style="width: 40px; height: 40px; background: rgba(255,255,255,0.16);">
-                            <i class="bi bi-buildings-fill fs-5"></i>
-                        </span>
-                        <span class="fw-bold fs-5">SIM Kos SaaS</span>
+                        <img src="{{ asset('images/ruangkita-icon-dark.svg') }}" alt="SewaHunian" width="44" height="44" style="object-fit: contain;">
+                        <div class="lh-1">
+                            <span class="fw-bold fs-4">Sewa<span style="color: #FF8500;">Hunian</span></span>
+                            <div class="text-white-50" style="font-size: 0.72rem;">Temukan Hunian Terbaik untukmu</div>
+                        </div>
                     </a>
-                    <h2 class="fw-bold text-white mb-3">Kelola Kos & Guesthouse Lebih Modern</h2>
+                    <h2 class="fw-bold text-white mb-3">Satu Aplikasi, Banyak Pilihan Hunian</h2>
                     <p class="text-white-50 mb-4">
                         Mulai gratis hingga 5 kamar, kelola booking, tagihan otomatis, dan tayangkan properti Anda di Marketplace terverifikasi.
                     </p>
@@ -61,7 +63,7 @@
                     </ul>
                 </div>
                 <div class="pt-4 border-top border-white border-opacity-10 small text-white-50">
-                    &copy; {{ date('Y') }} SIM Kos & Guesthouse
+                    &copy; {{ date('Y') }} SewaHunian — Temukan Hunian Terbaik untukmu
                 </div>
             </div>
 

@@ -54,14 +54,26 @@ class MasterAdminSaasController extends Controller
             'total_rooms' => Room::count(),
         ];
 
-        $pendingUpgrades = SubscriptionUpgradeRequest::with(['user', 'currentPlan', 'requestedPlan'])
+        $pendingUpgrades = SubscriptionUpgradeRequest::with([
+                'user.ownedProperties' => fn ($q) => $q->withCount('rooms'),
+                'currentPlan',
+                'requestedPlan',
+                'reviewer',
+            ])
             ->where('status', SubscriptionUpgradeRequest::STATUS_PENDING)
             ->latest()
             ->take(5)
             ->get();
 
-        $pendingProperties = Property::with(['owner'])
-            ->withCount('rooms')
+        $pendingProperties = Property::with([
+                'owner',
+                'marketplaceReviewer',
+                'roomTypes' => fn ($q) => $q->withCount([
+                    'rooms',
+                    'rooms as active_rooms_count' => fn ($r) => $r->where('is_active', true),
+                ]),
+            ])
+            ->withCount(['rooms', 'rooms as active_rooms_count' => fn ($q) => $q->where('is_active', true)])
             ->where('marketplace_status', Property::MARKETPLACE_PENDING)
             ->latest('marketplace_submitted_at')
             ->take(5)
@@ -162,7 +174,12 @@ class MasterAdminSaasController extends Controller
     {
         $status = $request->query('status', 'pending');
 
-        $query = SubscriptionUpgradeRequest::with(['user', 'currentPlan', 'requestedPlan', 'reviewer'])
+        $query = SubscriptionUpgradeRequest::with([
+                'user.ownedProperties' => fn ($q) => $q->withCount('rooms'),
+                'currentPlan',
+                'requestedPlan',
+                'reviewer',
+            ])
             ->latest();
 
         if ($status && $status !== 'all') {
@@ -224,7 +241,14 @@ class MasterAdminSaasController extends Controller
     {
         $status = $request->query('status', 'pending');
 
-        $query = Property::with(['owner', 'marketplaceReviewer'])
+        $query = Property::with([
+                'owner',
+                'marketplaceReviewer',
+                'roomTypes' => fn ($q) => $q->withCount([
+                    'rooms',
+                    'rooms as active_rooms_count' => fn ($r) => $r->where('is_active', true),
+                ]),
+            ])
             ->withCount(['rooms', 'rooms as active_rooms_count' => fn ($q) => $q->where('is_active', true)])
             ->orderByDesc('marketplace_submitted_at')
             ->latest();
@@ -311,6 +335,7 @@ class MasterAdminSaasController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:500'],
             'price_monthly' => ['required', 'numeric', 'min:0'],
+            'price_semiannual' => ['required', 'numeric', 'min:0'],
             'price_yearly' => ['required', 'numeric', 'min:0'],
             'max_rooms' => ['nullable', 'integer', 'min:1'],
             'max_properties' => ['nullable', 'integer', 'min:1'],
@@ -323,6 +348,7 @@ class MasterAdminSaasController extends Controller
             'name' => $validated['name'],
             'description' => $validated['description'] ?? null,
             'price_monthly' => $validated['price_monthly'],
+            'price_semiannual' => $validated['price_semiannual'],
             'price_yearly' => $validated['price_yearly'],
             'max_rooms' => $request->filled('max_rooms') ? (int) $validated['max_rooms'] : null,
             'max_properties' => $request->filled('max_properties') ? (int) $validated['max_properties'] : null,

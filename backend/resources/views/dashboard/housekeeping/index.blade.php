@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Manajemen Kebersihan (Housekeeping) - SIM Kos & Guesthouse')
+@section('title', 'Manajemen Kebersihan (Housekeeping) - SewaHunian')
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">

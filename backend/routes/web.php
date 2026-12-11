@@ -61,6 +61,7 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
     Route::middleware('role:master_admin,owner,manager,receptionist,staff')->prefix('subscription')->name('subscription.')->group(function () {
         Route::get('/', [SubscriptionWebController::class, 'index'])->name('index');
         Route::post('/upgrade', [SubscriptionWebController::class, 'requestUpgrade'])->name('upgrade');
+        Route::get('/upgrade/{upgradeRequest}/proof', [SubscriptionWebController::class, 'streamProof'])->name('upgrade.proof');
     });
 
     // Master Properti & Pengajuan Tayang Marketplace

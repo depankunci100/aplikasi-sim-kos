@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
@@ -192,7 +192,7 @@ class _InspectionsScreenState extends ConsumerState<InspectionsScreen> with Sing
               ),
               const SizedBox(height: 12),
               Text(
-                item.propertyName ?? 'Properti SIM Kos',
+                item.propertyName ?? 'Properti SewaHunian',
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,

@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Bagan Akun (Chart of Accounts) — SIM Kos & Guesthouse')
+@section('title', 'Bagan Akun (Chart of Accounts) â€” SewaHunian')
 
 @section('content')
 <div class="container-fluid px-0">

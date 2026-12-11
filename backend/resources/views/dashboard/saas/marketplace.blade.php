@@ -87,15 +87,13 @@
                         <td class="text-end">
                             <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
                                 @if($prop->marketplace_status !== 'approved')
-                                    <form action="{{ route('dashboard.saas.marketplace.approve', $prop) }}" method="POST" class="m-0">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm btn-success rounded-3">
-                                            <i class="bi bi-check-circle me-1"></i> Izinkan Tayang
-                                        </button>
-                                    </form>
-                                @endif
-
-                                @if($prop->marketplace_status === 'approved')
+                                    <button type="button" class="btn btn-sm btn-primary-teal rounded-3" data-bs-toggle="modal" data-bs-target="#previewMarketplaceModal{{ $prop->id }}">
+                                        <i class="bi bi-eye me-1"></i> Preview & Setujui
+                                    </button>
+                                @else
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" data-bs-toggle="modal" data-bs-target="#previewMarketplaceModal{{ $prop->id }}">
+                                        <i class="bi bi-eye me-1"></i> Preview
+                                    </button>
                                     <form action="{{ route('dashboard.saas.marketplace.unpublish', $prop) }}" method="POST" class="m-0">
                                         @csrf
                                         <button type="submit" class="btn btn-sm btn-outline-warning rounded-3">
@@ -112,29 +110,6 @@
                             </div>
                         </td>
                     </tr>
-
-                    <!-- Reject Modal -->
-                    <div class="modal fade" id="rejectMarketplaceModal{{ $prop->id }}" tabindex="-1">
-                        <div class="modal-dialog modal-dialog-centered">
-                            <div class="modal-content rounded-4">
-                                <div class="modal-header">
-                                    <h6 class="modal-title fw-bold">Tolak Tayang Marketplace: {{ $prop->name }}</h6>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                </div>
-                                <form action="{{ route('dashboard.saas.marketplace.reject', $prop) }}" method="POST">
-                                    @csrf
-                                    <div class="modal-body">
-                                        <label class="form-label small fw-semibold">Alasan Penolakan (akan dilihat Owner)</label>
-                                        <textarea name="rejection_reason" class="form-control" rows="3" required placeholder="Contoh: Alamat dan fasilitas properti belum lengkap, atau belum ada kamar aktif."></textarea>
-                                    </div>
-                                    <div class="modal-footer">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
-                                        <button type="submit" class="btn btn-sm btn-danger">Tolak Pengajuan</button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
                 @empty
                     <tr>
                         <td colspan="6" class="text-center text-muted py-5">Tidak ada properti pada kategori ini.</td>
@@ -147,4 +122,31 @@
         <div class="card-footer">{{ $properties->links() }}</div>
     @endif
 </div>
+
+@foreach($properties as $prop)
+    @include('dashboard.saas.partials.marketplace_preview_modal', ['prop' => $prop])
+
+    <!-- Reject Modal -->
+    <div class="modal fade" id="rejectMarketplaceModal{{ $prop->id }}" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4">
+                <div class="modal-header">
+                    <h6 class="modal-title fw-bold">Tolak Tayang Marketplace: {{ $prop->name }}</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form action="{{ route('dashboard.saas.marketplace.reject', $prop) }}" method="POST">
+                    @csrf
+                    <div class="modal-body">
+                        <label class="form-label small fw-semibold">Alasan Penolakan (akan dilihat Owner)</label>
+                        <textarea name="rejection_reason" class="form-control" rows="3" required placeholder="Contoh: Alamat dan fasilitas properti belum lengkap, atau belum ada kamar aktif."></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-sm btn-danger">Tolak Pengajuan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@endforeach
 @endsection

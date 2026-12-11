@@ -1,14 +1,14 @@
-{{-- Kalender Okupansi & Ketersediaan Kamar --}}
+﻿{{-- Kalender Okupansi & Ketersediaan Kamar --}}
 <div class="card mb-4 border-0 shadow-sm" id="occupancyCalendarCard" style="border-radius: 14px; overflow: hidden;">
     {{-- Card Header --}}
-    <div class="card-header bg-white py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="card-header cal-surface py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div>
             <div class="d-flex align-items-center gap-2">
-                <span class="p-2 rounded-3 text-white" style="background: linear-gradient(135deg, #0f766e, #115e59);">
+                <span class="p-2 rounded-3 text-white" style="background: linear-gradient(135deg, #102B5C, #1769D2);">
                     <i class="bi bi-calendar3-range fs-5"></i>
                 </span>
                 <div>
-                    <h5 class="fw-bold mb-0 text-dark">Kalender Okupansi & Ketersediaan Kamar</h5>
+                    <h5 class="fw-bold mb-0 text-body">Kalender Okupansi & Ketersediaan Kamar</h5>
                     <span class="small text-muted">
                         Pantau slot kamar harian: ketersediaan slot, status terisi penuh (full), serta jadwal check-out & check-in penyewa.
                     </span>
@@ -31,7 +31,7 @@
             </div>
 
             <div class="d-inline-flex align-items-center gap-2">
-                <span class="badge fs-6 px-3 py-2 text-white shadow-sm" id="calMonthLabel" style="background-color: #0f766e; font-weight: 600;">
+                <span class="badge fs-6 px-3 py-2 text-white shadow-sm" id="calMonthLabel" style="background-color: var(--sk-brand); font-weight: 600;">
                     <i class="bi bi-calendar-month me-1"></i> {{ $calendarData['month_label'] }}
                 </span>
                 <input type="month" id="calMonthInput" class="form-control form-control-sm shadow-sm" 
@@ -42,40 +42,40 @@
     </div>
 
     {{-- Monthly KPI Summary Bar --}}
-    <div class="bg-light px-4 py-3 border-bottom">
+    <div class="cal-surface-subtle px-4 py-3 border-bottom">
         <div class="row g-2 align-items-center">
             <div class="col-6 col-md-4 col-xl-2">
-                <div class="p-2 bg-white rounded-3 border text-center shadow-2xs">
+                <div class="p-2 cal-kpi-box rounded-3 border text-center">
                     <span class="text-muted d-block small" style="font-size: 11px;">Rata-rata Okupansi</span>
                     <strong class="fs-6 text-primary-teal" id="calKpiAverage">{{ $calendarData['kpi']['average_occupancy'] }}%</strong>
                 </div>
             </div>
             <div class="col-6 col-md-4 col-xl-2">
-                <div class="p-2 bg-white rounded-3 border text-center shadow-2xs">
+                <div class="p-2 cal-kpi-box rounded-3 border text-center">
                     <span class="text-muted d-block small" style="font-size: 11px;">Total Kamar Terdaftar</span>
-                    <strong class="fs-6 text-dark" id="calKpiTotalRooms">{{ $calendarData['total_rooms'] }} Kamar</strong>
+                    <strong class="fs-6 text-body" id="calKpiTotalRooms">{{ $calendarData['total_rooms'] }} Kamar</strong>
                 </div>
             </div>
             <div class="col-6 col-md-4 col-xl-2">
-                <div class="p-2 bg-white rounded-3 border text-center shadow-2xs">
+                <div class="p-2 cal-kpi-box rounded-3 border text-center">
                     <span class="text-muted d-block small" style="font-size: 11px;">Hari Ada Slot</span>
                     <strong class="fs-6 text-success" id="calKpiDaysAvailable">{{ $calendarData['kpi']['days_available_count'] }} Hari</strong>
                 </div>
             </div>
             <div class="col-6 col-md-4 col-xl-2">
-                <div class="p-2 bg-white rounded-3 border text-center shadow-2xs">
+                <div class="p-2 cal-kpi-box rounded-3 border text-center">
                     <span class="text-muted d-block small" style="font-size: 11px;">Hari Penuh (Full)</span>
                     <strong class="fs-6 text-danger" id="calKpiDaysFull">{{ $calendarData['kpi']['days_full_count'] }} Hari</strong>
                 </div>
             </div>
             <div class="col-6 col-md-4 col-xl-2">
-                <div class="p-2 bg-white rounded-3 border text-center shadow-2xs">
+                <div class="p-2 cal-kpi-box rounded-3 border text-center">
                     <span class="text-muted d-block small" style="font-size: 11px;">Akan Checkout Bulan Ini</span>
                     <strong class="fs-6 text-warning" id="calKpiCheckouts">{{ $calendarData['kpi']['month_checkouts_count'] }} Kamar</strong>
                 </div>
             </div>
             <div class="col-6 col-md-4 col-xl-2">
-                <div class="p-2 bg-white rounded-3 border text-center shadow-2xs">
+                <div class="p-2 cal-kpi-box rounded-3 border text-center">
                     <span class="text-muted d-block small" style="font-size: 11px;">Check-in Bulan Ini</span>
                     <strong class="fs-6 text-info" id="calKpiCheckins">{{ $calendarData['kpi']['month_checkins_count'] }} Kamar</strong>
                 </div>
@@ -84,10 +84,10 @@
     </div>
 
     {{-- Legend Bar --}}
-    <div class="px-4 py-2 bg-white border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2" style="font-size: 12px;">
+    <div class="px-4 py-2 cal-surface border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2" style="font-size: 12px;">
         <div class="d-flex flex-wrap align-items-center gap-2">
             <span class="text-muted fw-semibold me-1"><i class="bi bi-info-circle me-1"></i>Petunjuk:</span>
-            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+            <span class="badge cal-pill-available px-2 py-1">
                 <i class="bi bi-check-circle-fill me-1"></i> Masih Ada Slot
             </span>
             <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">
@@ -99,7 +99,7 @@
             <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2 py-1">
                 <i class="bi bi-box-arrow-in-right me-1"></i> Jadwal Check-in
             </span>
-            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+            <span class="badge cal-today-legend px-2 py-1">
                 <i class="bi bi-star-fill me-1"></i> Hari Ini
             </span>
         </div>
@@ -109,18 +109,18 @@
     </div>
 
     {{-- Calendar Grid Container --}}
-    <div class="card-body p-3 p-md-4 position-relative" style="background-color: #f8fafc;">
+    <div class="card-body p-3 p-md-4 position-relative cal-grid-bg">
         {{-- Loading Spinner Overlay --}}
-        <div id="calLoadingOverlay" class="position-absolute top-0 start-0 w-100 h-100 d-none justify-content-center align-items-center" 
-             style="background: rgba(255, 255, 255, 0.75); z-index: 20; backdrop-filter: blur(2px);">
-            <div class="text-center p-4 bg-white rounded-4 shadow-sm border">
+        <div id="calLoadingOverlay" class="position-absolute top-0 start-0 w-100 h-100 d-none justify-content-center align-items-center cal-loading-overlay" 
+             style="z-index: 20; backdrop-filter: blur(2px);">
+            <div class="text-center p-4 cal-surface rounded-4 shadow-sm border">
                 <div class="spinner-border text-primary-teal mb-2" role="status"></div>
-                <div class="fw-semibold text-dark">Memuat Data Okupansi...</div>
+                <div class="fw-semibold text-body">Memuat Data Okupansi...</div>
             </div>
         </div>
 
         {{-- Weekday Headers (Senin - Minggu) --}}
-        <div class="row g-2 mb-2 text-center text-uppercase fw-bold text-muted" style="font-size: 12px; letter-spacing: 0.5px;">
+        <div class="row g-2 mb-2 text-center text-uppercase fw-bold" style="font-size: 12px; letter-spacing: 0.5px;">
             <div class="col cal-col-header">Senin</div>
             <div class="col cal-col-header">Selasa</div>
             <div class="col cal-col-header">Rabu</div>
@@ -177,7 +177,7 @@
 
                             {{-- Occupancy Progress Mini Bar --}}
                             <div class="cal-occ-bar-wrap mb-1" title="Okupansi {{ $occRate }}% ({{ $day['occupied_count'] }}/{{ $total }} Kamar)">
-                                <div class="progress" style="height: 4px; background-color: #e2e8f0; border-radius: 2px;">
+                                <div class="progress cal-progress" style="height: 4px; border-radius: 2px;">
                                     <div class="progress-bar {{ $isFull ? 'bg-danger' : ($occRate > 75 ? 'bg-warning' : 'bg-success') }}" 
                                          role="progressbar" 
                                          style="width: {{ $occRate }}%;" 
@@ -191,13 +191,13 @@
                             {{-- Status Badge: Masih Ada Slot vs Sudah Full --}}
                             <div class="cal-status-badge-wrap mb-1">
                                 @if($total === 0)
-                                    <span class="cal-pill bg-light text-muted border">0 Kamar</span>
+                                    <span class="cal-pill cal-pill-empty">0 Kamar</span>
                                 @elseif($isFull)
                                     <span class="cal-pill bg-danger text-white">
                                         <i class="bi bi-slash-circle me-1"></i>FULL
                                     </span>
                                 @else
-                                    <span class="cal-pill bg-success-subtle text-success border border-success-subtle">
+                                    <span class="cal-pill cal-pill-available">
                                         <i class="bi bi-door-open me-1"></i>{{ $avail }} Slot
                                     </span>
                                 @endif
@@ -239,9 +239,9 @@
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
             {{-- Modal Header --}}
-            <div class="modal-header text-white" style="background: linear-gradient(135deg, #0f766e, #134e4a);">
+            <div class="modal-header text-white" style="background: linear-gradient(135deg, #102B5C, #1769D2);">
                 <div>
-                    <h5 class="modal-title fw-bold" id="dayDetailModalLabel">
+                    <h5 class="modal-title fw-bold text-white" id="dayDetailModalLabel">
                         <i class="bi bi-calendar-check me-2"></i>Detail Okupansi Kamar
                     </h5>
                     <span class="small text-white-50" id="dayDetailSubLabel">-</span>
@@ -250,29 +250,29 @@
             </div>
 
             {{-- Modal Body --}}
-            <div class="modal-body p-4 bg-light">
+            <div class="modal-body p-4 cal-surface-subtle">
                 {{-- KPI Row inside modal --}}
                 <div class="row g-2 mb-3 text-center">
                     <div class="col-3">
-                        <div class="p-2 bg-white rounded-3 border">
+                        <div class="p-2 cal-kpi-box rounded-3 border">
                             <span class="text-muted d-block small" style="font-size: 11px;">Total Kamar</span>
-                            <strong class="fs-6 text-dark" id="modalTotalRooms">0</strong>
+                            <strong class="fs-6 text-body" id="modalTotalRooms">0</strong>
                         </div>
                     </div>
                     <div class="col-3">
-                        <div class="p-2 bg-white rounded-3 border">
+                        <div class="p-2 cal-kpi-box rounded-3 border">
                             <span class="text-muted d-block small" style="font-size: 11px;">Terisi (Occupied)</span>
                             <strong class="fs-6 text-primary" id="modalOccupiedRooms">0</strong>
                         </div>
                     </div>
                     <div class="col-3">
-                        <div class="p-2 bg-white rounded-3 border">
+                        <div class="p-2 cal-kpi-box rounded-3 border">
                             <span class="text-muted d-block small" style="font-size: 11px;">Slot Kosong</span>
                             <strong class="fs-6 text-success" id="modalAvailableRooms">0</strong>
                         </div>
                     </div>
                     <div class="col-3">
-                        <div class="p-2 bg-white rounded-3 border">
+                        <div class="p-2 cal-kpi-box rounded-3 border">
                             <span class="text-muted d-block small" style="font-size: 11px;">Akan Checkout</span>
                             <strong class="fs-6 text-warning" id="modalCheckoutsCount">0</strong>
                         </div>
@@ -289,16 +289,16 @@
                 </div>
 
                 {{-- Rooms List Table --}}
-                <div class="card border-0 shadow-sm" style="border-radius: 12px; overflow: hidden;">
-                    <div class="card-header bg-white py-2 px-3 border-bottom d-flex justify-content-between align-items-center">
-                        <span class="fw-bold text-dark small text-uppercase">
+                <div class="card border shadow-sm" style="border-radius: 12px; overflow: hidden;">
+                    <div class="card-header cal-surface py-2 px-3 border-bottom d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-body small text-uppercase">
                             <i class="bi bi-door-closed me-1"></i> Daftar Status Kamar Hari Ini
                         </span>
                         <span class="badge bg-secondary" id="modalRoomsCountBadge">0 Kamar</span>
                     </div>
                     <div class="table-responsive" style="max-height: 340px;">
                         <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
-                            <thead class="table-light text-muted small text-uppercase sticky-top">
+                            <thead class="cal-table-head text-muted small text-uppercase sticky-top">
                                 <tr>
                                     <th>Kamar</th>
                                     <th>Tipe & Lantai</th>
@@ -316,7 +316,7 @@
             </div>
 
             {{-- Modal Footer --}}
-            <div class="modal-footer bg-white border-top py-2 px-4 d-flex justify-content-between">
+            <div class="modal-footer cal-surface border-top py-2 px-4 d-flex justify-content-between">
                 <span class="small text-muted" id="modalFooterNote">
                     <i class="bi bi-shield-check text-success me-1"></i>Data realtime tersinkronisasi dengan booking aktif
                 </span>
@@ -357,10 +357,41 @@
         }
     }
 
+    /* Theme-aware Calendar Surfaces (Light & Dark Mode) */
+    .cal-surface {
+        background-color: var(--sk-surface) !important;
+    }
+
+    .cal-surface-subtle,
+    .cal-grid-bg {
+        background-color: var(--sk-surface-subtle) !important;
+    }
+
+    .cal-kpi-box {
+        background-color: var(--sk-surface);
+        border-color: var(--sk-border) !important;
+    }
+
+    .cal-table-head {
+        background-color: var(--sk-surface-subtle);
+    }
+
+    .cal-loading-overlay {
+        background: rgba(244, 246, 250, 0.78);
+    }
+
+    [data-bs-theme="dark"] .cal-loading-overlay {
+        background: rgba(11, 22, 44, 0.75);
+    }
+
+    .cal-progress {
+        background-color: var(--sk-border);
+    }
+
     /* Day Cell Styling */
     .cal-day-cell {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
+        background: var(--sk-surface);
+        border: 1px solid var(--sk-border);
         border-radius: 10px;
         min-height: 110px;
         padding: 8px;
@@ -374,42 +405,49 @@
 
     .cal-day-cell:hover {
         transform: translateY(-2px);
-        box-shadow: 0 8px 16px -2px rgba(15, 23, 42, 0.1);
-        border-color: #0f766e;
+        box-shadow: var(--sk-shadow-md);
+        border-color: var(--sk-brand);
         z-index: 5;
     }
 
     .cal-day-blank {
         background-color: transparent !important;
-        border: 1px dashed #e2e8f0 !important;
-        opacity: 0.35;
+        border: 1px dashed var(--sk-border) !important;
+        opacity: 0.45;
         cursor: default !important;
         pointer-events: none;
     }
 
-    /* Today Highlight */
+    /* Today Highlight (SewaHunian Blue + Orange Accent) */
     .cal-day-today {
-        border: 2px solid #0f766e !important;
-        background-color: #f0fdfa !important;
-        box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15);
+        border: 2px solid var(--sk-brand) !important;
+        background-color: var(--sk-brand-soft) !important;
+        box-shadow: 0 0 0 2px rgba(23, 105, 210, 0.16);
     }
 
     .cal-day-num {
         font-weight: 700;
         font-size: 14px;
-        color: #1e293b;
+        color: var(--sk-text-heading);
     }
 
     .cal-num-today {
-        color: #0f766e;
+        color: var(--sk-brand);
         font-weight: 800;
     }
 
     .cal-today-badge {
         font-size: 9px;
-        padding: 2px 6px;
-        font-weight: 600;
-        background-color: #0f766e !important;
+        padding: 2px 7px;
+        font-weight: 700;
+        background-color: #FF8500 !important;
+        color: #ffffff !important;
+    }
+
+    .cal-today-legend {
+        background-color: rgba(255, 133, 0, 0.14);
+        color: #FF8500;
+        border: 1px solid rgba(255, 133, 0, 0.35);
     }
 
     /* Badges & Pills */
@@ -420,10 +458,28 @@
         border-radius: 6px;
         font-size: 11px;
         font-weight: 600;
-        padding: 2px 4px;
+        padding: 3px 6px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+
+    .cal-pill-available {
+        background-color: rgba(16, 185, 129, 0.14);
+        color: #059669;
+        border: 1px solid rgba(16, 185, 129, 0.32);
+    }
+
+    [data-bs-theme="dark"] .cal-pill-available {
+        background-color: rgba(16, 185, 129, 0.18);
+        color: #34d399;
+        border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .cal-pill-empty {
+        background-color: var(--sk-surface-hover);
+        color: var(--sk-text-muted);
+        border: 1px solid var(--sk-border);
     }
 
     .cal-event-pill {
@@ -440,7 +496,13 @@
     }
 
     .cal-cell-full {
-        background-color: #fffafb;
+        background-color: rgba(239, 68, 68, 0.06);
+        border-color: rgba(239, 68, 68, 0.25);
+    }
+
+    [data-bs-theme="dark"] .cal-cell-full {
+        background-color: rgba(239, 68, 68, 0.12);
+        border-color: rgba(248, 113, 113, 0.30);
     }
 
     .cal-cell-full:hover {
@@ -449,8 +511,10 @@
 
     .cal-col-header {
         padding: 8px 4px;
-        background: #f1f5f9;
-        border-radius: 6px;
+        background: var(--sk-surface-hover);
+        color: var(--sk-text-heading);
+        border: 1px solid var(--sk-border);
+        border-radius: 8px;
     }
 </style>
 
@@ -592,11 +656,11 @@
 
             let statusBadgeHtml = '';
             if (total === 0) {
-                statusBadgeHtml = `<span class="cal-pill bg-light text-muted border">0 Kamar</span>`;
+                statusBadgeHtml = `<span class="cal-pill cal-pill-empty">0 Kamar</span>`;
             } else if (isFull) {
                 statusBadgeHtml = `<span class="cal-pill bg-danger text-white"><i class="bi bi-slash-circle me-1"></i>FULL</span>`;
             } else {
-                statusBadgeHtml = `<span class="cal-pill bg-success-subtle text-success border border-success-subtle"><i class="bi bi-door-open me-1"></i>${avail} Slot</span>`;
+                statusBadgeHtml = `<span class="cal-pill cal-pill-available"><i class="bi bi-door-open me-1"></i>${avail} Slot</span>`;
             }
 
             let eventsHtml = '';
@@ -627,7 +691,7 @@
                         </div>
 
                         <div class="cal-occ-bar-wrap mb-1" title="Okupansi ${occRate}% (${day.occupied_count}/${total} Kamar)">
-                            <div class="progress" style="height: 4px; background-color: #e2e8f0; border-radius: 2px;">
+                            <div class="progress cal-progress" style="height: 4px; border-radius: 2px;">
                                 <div class="progress-bar ${progressBarClass}" role="progressbar" style="width: ${occRate}%;"></div>
                             </div>
                         </div>
@@ -725,17 +789,17 @@
                 if (r.is_occupied) {
                     guestInfo = `
                         <div>
-                            <strong class="text-dark">${escapeHtml(r.guest_name)}</strong>
+                            <strong class="text-body">${escapeHtml(r.guest_name)}</strong>
                             <div class="text-muted small" style="font-size: 11px;">
                                 <i class="bi bi-ticket-perforated me-1"></i>${escapeHtml(r.booking_code || '-')}
-                                ${r.guest_phone ? ` • <i class="bi bi-whatsapp text-success me-1"></i>${escapeHtml(r.guest_phone)}` : ''}
+                                ${r.guest_phone ? ` â€¢ <i class="bi bi-whatsapp text-success me-1"></i>${escapeHtml(r.guest_phone)}` : ''}
                             </div>
                             <div class="text-muted small" style="font-size: 11px;">
                                 Periode: ${r.start_date} s/d ${r.end_date}
                             </div>
                         </div>`;
                 } else {
-                    guestInfo = `<span class="badge bg-light text-success border"><i class="bi bi-check-circle me-1"></i>Siap Dipesan</span>`;
+                    guestInfo = `<span class="badge cal-pill-available"><i class="bi bi-check-circle me-1"></i>Siap Dipesan</span>`;
                 }
 
                 let actionBtn = '';
@@ -756,7 +820,7 @@
                     </td>
                     <td>
                         <span class="fw-semibold text-dark">${escapeHtml(r.room_type)}</span><br>
-                        <span class="text-muted small">Lantai ${r.floor} • ${escapeHtml(r.property_name)}</span>
+                        <span class="text-muted small">Lantai ${r.floor} â€¢ ${escapeHtml(r.property_name)}</span>
                     </td>
                     <td>${statusBadge}</td>
                     <td>${guestInfo}</td>

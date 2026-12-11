@@ -35,12 +35,16 @@
                         <textarea name="description" class="form-control" rows="2">{{ $plan->description }}</textarea>
                     </div>
                     <div class="row g-3 mb-3">
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold">Harga Bulanan (Rp)</label>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Harga 1 Bulan (Rp)</label>
                             <input type="number" name="price_monthly" class="form-control" value="{{ (int) $plan->price_monthly }}" min="0" required>
                         </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold">Harga Tahunan (Rp)</label>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Harga 6 Bulan (Rp)</label>
+                            <input type="number" name="price_semiannual" class="form-control" value="{{ (int) ($plan->price_semiannual ?? 0) }}" min="0" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Harga 1 Tahun (Rp)</label>
                             <input type="number" name="price_yearly" class="form-control" value="{{ (int) $plan->price_yearly }}" min="0" required>
                         </div>
                         <div class="col-6">

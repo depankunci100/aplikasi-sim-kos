@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Jurnal Umum (General Journal) — SIM Kos & Guesthouse')
+@section('title', 'Jurnal Umum (General Journal) â€” SewaHunian')
 
 @section('content')
 <div class="container-fluid px-0">

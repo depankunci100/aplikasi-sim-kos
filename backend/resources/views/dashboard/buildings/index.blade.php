@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Master Gedung - SIM Kos & Guesthouse')
+@section('title', 'Master Gedung - SewaHunian')
 
 @section('content')
 <div class="container-fluid px-0">

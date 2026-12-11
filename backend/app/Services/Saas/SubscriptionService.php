@@ -26,6 +26,7 @@ class SubscriptionService
                 'name' => 'Free',
                 'description' => 'Cocok untuk pemilik kos pemula yang mengelola hingga 5 kamar.',
                 'price_monthly' => 0,
+                'price_semiannual' => 0,
                 'price_yearly' => 0,
                 'max_rooms' => 5,
                 'max_properties' => 1,
@@ -48,8 +49,9 @@ class SubscriptionService
                 'code' => SubscriptionPlan::CODE_PRO,
                 'name' => 'Pro',
                 'description' => 'Solusi lengkap tanpa batas kamar untuk pengelolaan kos & guesthouse profesional.',
-                'price_monthly' => 199000,
-                'price_yearly' => 1990000,
+                'price_monthly' => 20000,
+                'price_semiannual' => 100000,
+                'price_yearly' => 200000,
                 'max_rooms' => null,
                 'max_properties' => null,
                 'has_financial_reports' => true,
@@ -391,8 +393,9 @@ class SubscriptionService
             throw new DomainException("Akun Anda sudah aktif pada paket {$targetPlan->name}.");
         }
 
-        $billingCycle = ($data['billing_cycle'] ?? 'monthly') === 'yearly' ? 'yearly' : 'monthly';
-        $amount = $billingCycle === 'yearly' ? (float) $targetPlan->price_yearly : (float) $targetPlan->price_monthly;
+        $cycleInput = $data['billing_cycle'] ?? 'monthly';
+        $billingCycle = in_array($cycleInput, ['monthly', 'semiannual', 'yearly'], true) ? $cycleInput : 'monthly';
+        $amount = $targetPlan->priceForCycle($billingCycle);
 
         return SubscriptionUpgradeRequest::create([
             'user_id' => $owner->id,
@@ -401,6 +404,7 @@ class SubscriptionService
             'billing_cycle' => $billingCycle,
             'amount' => $amount,
             'payment_reference' => $data['payment_reference'] ?? null,
+            'payment_proof_path' => $data['payment_proof_path'] ?? null,
             'payment_notes' => $data['payment_notes'] ?? null,
             'status' => SubscriptionUpgradeRequest::STATUS_PENDING,
         ]);
@@ -420,9 +424,11 @@ class SubscriptionService
         }
 
         return DB::transaction(function () use ($request, $masterAdmin, $adminNotes) {
-            $endsAt = $request->billing_cycle === 'yearly'
-                ? now()->addYear()
-                : now()->addMonth();
+            $endsAt = match ($request->billing_cycle) {
+                'yearly' => now()->addYear(),
+                'semiannual' => now()->addMonths(6),
+                default => now()->addMonth(),
+            };
 
             $subscription = $this->assignPlanToOwner(
                 $request->user,

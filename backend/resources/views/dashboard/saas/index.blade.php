@@ -109,12 +109,9 @@
                                 <td class="small">{{ $prop->owner?->name ?? '-' }}</td>
                                 <td><span class="badge bg-body-secondary text-body">{{ $prop->rooms_count }}</span></td>
                                 <td class="text-end">
-                                    <form action="{{ route('dashboard.saas.marketplace.approve', $prop) }}" method="POST" class="d-inline">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm btn-success rounded-3 py-1 px-2">
-                                            <i class="bi bi-check-lg"></i> Setujui
-                                        </button>
-                                    </form>
+                                    <button type="button" class="btn btn-sm btn-primary-teal rounded-3 py-1 px-2" data-bs-toggle="modal" data-bs-target="#previewMarketplaceModal{{ $prop->id }}">
+                                        <i class="bi bi-eye me-1"></i> Preview
+                                    </button>
                                 </td>
                             </tr>
                         @empty
@@ -154,16 +151,13 @@
                                 </td>
                                 <td class="small">
                                     <span class="sk-badge-pro">{{ $req->requestedPlan?->name }}</span>
-                                    <div class="text-muted" style="font-size: 0.72rem;">{{ $req->billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan' }}</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">{{ $req->billingCycleLabel() }}</div>
                                 </td>
                                 <td class="small fw-semibold">Rp {{ number_format($req->amount, 0, ',', '.') }}</td>
                                 <td class="text-end">
-                                    <form action="{{ route('dashboard.saas.upgrades.approve', $req) }}" method="POST" class="d-inline">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm btn-success rounded-3 py-1 px-2">
-                                            <i class="bi bi-check-lg"></i> Aktifkan
-                                        </button>
-                                    </form>
+                                    <button type="button" class="btn btn-sm btn-primary-teal rounded-3 py-1 px-2" data-bs-toggle="modal" data-bs-target="#previewUpgradeModal{{ $req->id }}">
+                                        <i class="bi bi-eye me-1"></i> Preview
+                                    </button>
                                 </td>
                             </tr>
                         @empty
@@ -177,4 +171,12 @@
         </div>
     </div>
 </div>
+
+@foreach($pendingProperties as $prop)
+    @include('dashboard.saas.partials.marketplace_preview_modal', ['prop' => $prop])
+@endforeach
+
+@foreach($pendingUpgrades as $req)
+    @include('dashboard.saas.partials.upgrade_preview_modal', ['req' => $req])
+@endforeach
 @endsection

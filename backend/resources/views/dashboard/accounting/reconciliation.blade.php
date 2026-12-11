@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Rekonsiliasi Subledger terhadap Jurnal — SIM Kos & Guesthouse')
+@section('title', 'Rekonsiliasi Subledger terhadap Jurnal â€” SewaHunian')
 
 @section('content')
 <div class="container-fluid px-0">

@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Ajukan Tiket Perbaikan - SIM Kos & Guesthouse')
+@section('title', 'Ajukan Tiket Perbaikan - SewaHunian')
 
 @section('content')
 <div class="row justify-content-center">

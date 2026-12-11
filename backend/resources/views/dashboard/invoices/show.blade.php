@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Kuitansi Tagihan ' . $invoice->invoice_number)
 
@@ -29,7 +29,7 @@
         <div class="col-sm-7">
             <div class="d-flex align-items-center gap-2 mb-1">
                 <i class="bi bi-buildings-fill fs-3 text-primary-teal"></i>
-                <h4 class="fw-bold mb-0 text-dark">{{ $invoice->property->name ?? ($invoice->booking->property->name ?? 'SIM Kos & Guesthouse') }}</h4>
+                <h4 class="fw-bold mb-0 text-dark">{{ $invoice->property->name ?? ($invoice->booking->property->name ?? 'SewaHunian') }}</h4>
             </div>
             <p class="text-muted small mb-0">
                 {{ $invoice->property->address ?? ($invoice->booking->property->address ?? 'Alamat Properti') }}<br>
@@ -189,7 +189,7 @@
     <div class="row align-items-end mt-4 pt-4 border-top">
         <div class="col-8">
             <p class="small text-muted mb-0">
-                * Kuitansi ini diterbitkan secara elektronik oleh SIM Kos & Guesthouse.<br>
+                * Kuitansi ini diterbitkan secara elektronik oleh SewaHunian.<br>
                 * Pembayaran sah apabila status telah ditandai LUNAS atau DITERIMA oleh kasir pengelola.
             </p>
         </div>

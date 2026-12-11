@@ -1,5 +1,5 @@
-/* ==========================================================================
-   SIM KOS & GUESTHOUSE — Modern Public Marketplace Styling
+﻿/* ==========================================================================
+   SEWAHUNIAN â€” Modern Public Marketplace Styling
    Scoped to body.sk-public to guarantee zero CSS overlap with Dashboard.
    ========================================================================== */
 
@@ -26,13 +26,13 @@ body.sk-public {
     width: 40px;
     height: 40px;
     border-radius: 12px;
-    background: linear-gradient(135deg, #0d9488 0%, #0f766e 60%, #4f46e5 100%);
+    background: linear-gradient(135deg, #1769D2 0%, #102B5C 100%);
     color: #ffffff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-size: 1.15rem;
-    box-shadow: 0 6px 14px -4px rgba(13, 148, 136, 0.4);
+    box-shadow: 0 6px 14px -4px rgba(23, 105, 210, 0.4);
 }
 
 /* Hero Section */
@@ -40,9 +40,9 @@ body.sk-public {
     position: relative;
     border-radius: 24px;
     overflow: hidden;
-    background: radial-gradient(circle at 12% 18%, rgba(45, 212, 191, 0.25), transparent 42%),
-                radial-gradient(circle at 88% 82%, rgba(99, 102, 241, 0.28), transparent 45%),
-                linear-gradient(135deg, #0f172a 0%, #115e59 55%, #0d9488 100%);
+    background: radial-gradient(circle at 12% 18%, rgba(23, 105, 210, 0.32), transparent 45%),
+                radial-gradient(circle at 88% 82%, rgba(255, 133, 0, 0.25), transparent 42%),
+                linear-gradient(135deg, #102B5C 0%, #1769D2 100%);
     color: #ffffff;
     padding: 2.75rem 2.25rem;
     box-shadow: var(--sk-shadow-lg);

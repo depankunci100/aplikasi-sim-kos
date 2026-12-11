@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Detail Pengeluaran ' . $expense->expense_number . ' - SIM Kos & Guesthouse')
+@section('title', 'Detail Pengeluaran ' . $expense->expense_number . ' - SewaHunian')
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">

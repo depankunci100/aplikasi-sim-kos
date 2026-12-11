@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', "Keluhan #{$complaint->ticket_number} - SIM Kos & Guesthouse")
+@section('title', "Keluhan #{$complaint->ticket_number} - SewaHunian")
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -430,11 +430,11 @@
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Rating Kepuasan (1 - 5 Bintang)</label>
                         <select name="rating" class="form-select">
-                            <option value="5">⭐⭐⭐⭐⭐ 5 - Sangat Puas</option>
-                            <option value="4">⭐⭐⭐⭐ 4 - Puas</option>
-                            <option value="3">⭐⭐⭐ 3 - Cukup</option>
-                            <option value="2">⭐⭐ 2 - Kurang Puas</option>
-                            <option value="1">⭐ 1 - Sangat Kecewa</option>
+                            <option value="5">â­â­â­â­â­ 5 - Sangat Puas</option>
+                            <option value="4">â­â­â­â­ 4 - Puas</option>
+                            <option value="3">â­â­â­ 3 - Cukup</option>
+                            <option value="2">â­â­ 2 - Kurang Puas</option>
+                            <option value="1">â­ 1 - Sangat Kecewa</option>
                         </select>
                     </div>
                     <div class="mb-3">

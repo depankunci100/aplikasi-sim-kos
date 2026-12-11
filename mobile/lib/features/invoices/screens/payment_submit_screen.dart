@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
@@ -43,22 +43,22 @@ class _PaymentSubmitScreenState extends ConsumerState<PaymentSubmitScreen> {
   final Map<String, Map<String, String>> _providers = {
     'manual_bca': {
       'title': 'Bank Central Asia (BCA)',
-      'rekening': '8830-192-881 a.n SIM Kos Graha',
+      'rekening': '8830-192-881 a.n SewaHunian',
       'bank': 'BCA',
     },
     'manual_mandiri': {
       'title': 'Bank Mandiri',
-      'rekening': '137-00-9921-002 a.n SIM Kos Graha',
+      'rekening': '137-00-9921-002 a.n SewaHunian',
       'bank': 'Mandiri',
     },
     'manual_bri': {
       'title': 'Bank BRI',
-      'rekening': '0129-01-00821-50 a.n SIM Kos Graha',
+      'rekening': '0129-01-00821-50 a.n SewaHunian',
       'bank': 'BRI',
     },
     'manual_gopay': {
       'title': 'GoPay / QRIS Graha',
-      'rekening': '0812-3456-7890 (QRIS SIM Kos)',
+      'rekening': '0812-3456-7890 (QRIS SewaHunian)',
       'bank': 'GoPay',
     },
   };

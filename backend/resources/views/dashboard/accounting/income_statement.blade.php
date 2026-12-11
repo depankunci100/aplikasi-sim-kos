@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Laporan Laba Rugi (Income Statement) — SIM Kos & Guesthouse')
+@section('title', 'Laporan Laba Rugi (Income Statement) â€” SewaHunian')
 
 @section('content')
 <div class="container-fluid px-0">
@@ -115,7 +115,7 @@
         <div class="card-header bg-white py-3 border-0">
             <h6 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
                 <i class="bi bi-receipt-cutoff text-teal"></i>
-                <span>Rincian Akun Laba Rugi — {{ $data['property']['name'] }} ({{ \Carbon\Carbon::parse($startDate)->format('d M Y') }} s/d {{ \Carbon\Carbon::parse($endDate)->format('d M Y') }})</span>
+                <span>Rincian Akun Laba Rugi â€” {{ $data['property']['name'] }} ({{ \Carbon\Carbon::parse($startDate)->format('d M Y') }} s/d {{ \Carbon\Carbon::parse($endDate)->format('d M Y') }})</span>
             </h6>
         </div>
         <div class="card-body p-0">

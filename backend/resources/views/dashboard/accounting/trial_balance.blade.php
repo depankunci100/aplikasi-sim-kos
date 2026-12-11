@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Neraca Saldo (Trial Balance) — SIM Kos & Guesthouse')
+@section('title', 'Neraca Saldo (Trial Balance) â€” SewaHunian')
 
 @section('content')
 <div class="container-fluid px-0">
@@ -96,7 +96,7 @@
         <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
             <h6 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
                 <i class="bi bi-table text-teal"></i>
-                <span>Rincian Akun Neraca Saldo — {{ $data['property']['name'] }} (Per {{ \Carbon\Carbon::parse($data['period']['as_of_date'])->format('d M Y') }})</span>
+                <span>Rincian Akun Neraca Saldo â€” {{ $data['property']['name'] }} (Per {{ \Carbon\Carbon::parse($data['period']['as_of_date'])->format('d M Y') }})</span>
             </h6>
         </div>
         <div class="table-responsive">

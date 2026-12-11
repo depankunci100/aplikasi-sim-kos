@@ -1,6 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
-@section('title', 'Neraca Keuangan (Balance Sheet) — SIM Kos & Guesthouse')
+@section('title', 'Neraca Keuangan (Balance Sheet) â€” SewaHunian')
 
 @section('content')
 <div class="container-fluid px-0">

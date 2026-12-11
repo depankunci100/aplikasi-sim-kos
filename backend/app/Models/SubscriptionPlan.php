@@ -18,6 +18,7 @@ class SubscriptionPlan extends Model
         'name',
         'description',
         'price_monthly',
+        'price_semiannual',
         'price_yearly',
         'max_rooms',
         'max_properties',
@@ -30,6 +31,7 @@ class SubscriptionPlan extends Model
 
     protected $casts = [
         'price_monthly' => 'decimal:2',
+        'price_semiannual' => 'decimal:2',
         'price_yearly' => 'decimal:2',
         'max_rooms' => 'integer',
         'max_properties' => 'integer',
@@ -63,5 +65,14 @@ class SubscriptionPlan extends Model
     public function isUnlimitedProperties(): bool
     {
         return $this->max_properties === null;
+    }
+
+    public function priceForCycle(string $cycle): float
+    {
+        return match ($cycle) {
+            'yearly' => (float) $this->price_yearly,
+            'semiannual' => (float) $this->price_semiannual,
+            default => (float) $this->price_monthly,
+        };
     }
 }

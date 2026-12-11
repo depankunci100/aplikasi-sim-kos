@@ -1,4 +1,4 @@
-@extends('layouts.public')
+﻿@extends('layouts.public')
 
 @section('title', 'Form Pemesanan Kamar ' . $room->room_number)
 
@@ -112,7 +112,7 @@
                             <div class="form-check">
                                 <input class="form-check-input @error('agree_terms') is-invalid @enderror" type="checkbox" name="agree_terms" id="agree_terms" value="1" {{ old('agree_terms') ? 'checked' : '' }} required>
                                 <label class="form-check-label small" for="agree_terms">
-                                    Saya menyetujui <a href="#" class="text-teal" data-bs-toggle="modal" data-bs-target="#termsModal">Peraturan Properti & Kebijakan SIM Kos</a> serta menyatakan bahwa seluruh data yang diisi adalah benar.
+                                    Saya menyetujui <a href="#" class="text-teal" data-bs-toggle="modal" data-bs-target="#termsModal">Peraturan Properti & Kebijakan SewaHunian</a> serta menyatakan bahwa seluruh data yang diisi adalah benar.
                                 </label>
                                 @error('agree_terms')
                                     <div class="invalid-feedback">{{ $message }}</div>

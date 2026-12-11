@@ -21,6 +21,7 @@ class SubscriptionUpgradeRequest extends Model
         'billing_cycle',
         'amount',
         'payment_reference',
+        'payment_proof_path',
         'payment_notes',
         'status',
         'reviewed_by',
@@ -51,5 +52,14 @@ class SubscriptionUpgradeRequest extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function billingCycleLabel(): string
+    {
+        return match ($this->billing_cycle) {
+            'yearly' => 'Tahunan (12 Bulan)',
+            'semiannual' => '6 Bulan',
+            default => 'Bulanan (1 Bulan)',
+        };
     }
 }
