@@ -1,4 +1,4 @@
-﻿{{-- Kalender Okupansi & Ketersediaan Kamar --}}
+{{-- Kalender Okupansi & Ketersediaan Kamar --}}
 <div class="card mb-4 border-0 shadow-sm" id="occupancyCalendarCard" style="border-radius: 14px; overflow: hidden;">
     {{-- Card Header --}}
     <div class="card-header cal-surface py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-3">
@@ -803,9 +803,9 @@
                 }
 
                 let actionBtn = '';
-                if (r.booking_id) {
+                if (r.booking_url) {
                     actionBtn = `
-                        <a href="/dashboard/bookings/${r.booking_id}" class="btn btn-xs btn-outline-primary btn-sm py-1 px-2" title="Lihat Detail Booking">
+                        <a href="${r.booking_url}" class="btn btn-xs btn-outline-primary btn-sm py-1 px-2" title="Lihat Detail Booking">
                             <i class="bi bi-eye"></i> Booking
                         </a>`;
                 } else {

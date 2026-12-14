@@ -213,6 +213,7 @@ class CalendarOccupancyService
                         'guest_phone' => $guestPhone,
                         'booking_code' => $activeBookingForDay->booking_code,
                         'booking_id' => $activeBookingForDay->id,
+                        'booking_url' => route('dashboard.bookings.show', $activeBookingForDay->id),
                         'start_date' => $activeBookingForDay->start_date?->format('d/m/Y'),
                         'end_date' => $activeBookingForDay->end_date?->format('d/m/Y'),
                     ];
@@ -251,6 +252,7 @@ class CalendarOccupancyService
                         'guest_phone' => null,
                         'booking_code' => null,
                         'booking_id' => null,
+                        'booking_url' => null,
                         'start_date' => null,
                         'end_date' => null,
                     ];

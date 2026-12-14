@@ -92,19 +92,19 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
         Route::prefix('settlements')->name('settlements.')->group(function () {
             Route::get('/', [DepositWebController::class, 'settlementsIndex'])->name('index');
             Route::post('/', [DepositWebController::class, 'initiateSettlement'])->name('initiate');
-            Route::get('/{id}', [DepositWebController::class, 'settlementShow'])->name('show')->whereNumber('id');
-            Route::post('/{id}/tenant-decision', [DepositWebController::class, 'submitTenantDecision'])->name('tenant_decision')->whereNumber('id');
-            Route::post('/{id}/resolve', [DepositWebController::class, 'resolveDispute'])->name('resolve')->whereNumber('id');
-            Route::post('/{id}/finalize', [DepositWebController::class, 'finalizeRefund'])->name('finalize')->whereNumber('id');
+            Route::get('/{id}', [DepositWebController::class, 'settlementShow'])->name('show')->where('id', '[A-Za-z0-9_-]{19}');
+            Route::post('/{id}/tenant-decision', [DepositWebController::class, 'submitTenantDecision'])->name('tenant_decision')->where('id', '[A-Za-z0-9_-]{19}');
+            Route::post('/{id}/resolve', [DepositWebController::class, 'resolveDispute'])->name('resolve')->where('id', '[A-Za-z0-9_-]{19}');
+            Route::post('/{id}/finalize', [DepositWebController::class, 'finalizeRefund'])->name('finalize')->where('id', '[A-Za-z0-9_-]{19}');
         });
 
-        Route::get('/{id}', [DepositWebController::class, 'show'])->name('show')->whereNumber('id');
-        Route::post('/{id}/adjustment', [DepositWebController::class, 'recordAdjustment'])->name('adjustment')->whereNumber('id');
+        Route::get('/{id}', [DepositWebController::class, 'show'])->name('show')->where('id', '[A-Za-z0-9_-]{19}');
+        Route::post('/{id}/adjustment', [DepositWebController::class, 'recordAdjustment'])->name('adjustment')->where('id', '[A-Za-z0-9_-]{19}');
     });
 
     // Alias direct route /settlements
     Route::get('/settlements', [DepositWebController::class, 'settlementsIndex'])->name('settlements.index');
-    Route::get('/settlements/{id}', [DepositWebController::class, 'settlementShow'])->name('settlements.show')->whereNumber('id');
+    Route::get('/settlements/{id}', [DepositWebController::class, 'settlementShow'])->name('settlements.show')->where('id', '[A-Za-z0-9_-]{19}');
 
     // Payments Verification Queue & Actions (Kasir, Manager, Owner, Master Admin)
     Route::middleware('role:master_admin,owner,manager,receptionist')->group(function () {
