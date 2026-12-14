@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', "Detail Perbaikan {$maintenance->ticket_number} - SewaHunian")
 
@@ -266,12 +266,24 @@
 
                 @if(!empty($maintenance->spare_parts))
                     <div class="mt-3">
-                        <label class="small text-muted fw-semibold">Suku Cadang / Material yang Digunakan:</label>
-                        <div class="small p-2 bg-light rounded text-dark">
+                        <label class="small text-muted fw-semibold mb-1">Suku Cadang / Material yang Digunakan:</label>
+                        <div class="small p-2 rounded border" style="background-color: var(--sk-surface-subtle);">
                             @if(is_array($maintenance->spare_parts))
-                                <ul class="mb-0 ps-3">
+                                <ul class="list-unstyled mb-0 d-grid gap-1">
                                     @foreach($maintenance->spare_parts as $sp)
-                                        <li>{{ is_array($sp) ? json_encode($sp) : $sp }}</li>
+                                        @if(is_array($sp) && isset($sp['name']))
+                                            <li class="d-flex justify-content-between align-items-start gap-2 border-bottom pb-1">
+                                                <div>
+                                                    <div class="fw-semibold">{{ $sp['name'] }}</div>
+                                                    <div class="text-muted" style="font-size: 0.75rem;">
+                                                        {{ number_format((int) ($sp['qty'] ?? 1), 0, ',', '.') }} &times; Rp {{ number_format((float) ($sp['unit_price'] ?? 0), 0, ',', '.') }}
+                                                    </div>
+                                                </div>
+                                                <span class="fw-semibold text-primary-teal">Rp {{ number_format((float) ($sp['subtotal'] ?? 0), 0, ',', '.') }}</span>
+                                            </li>
+                                        @else
+                                            <li>&bull; {{ is_array($sp) ? json_encode($sp) : $sp }}</li>
+                                        @endif
                                     @endforeach
                                 </ul>
                             @else
@@ -279,6 +291,43 @@
                             @endif
                         </div>
                     </div>
+                @endif
+            </div>
+        </div>
+
+        <!-- Aset / Inventaris Tertaut -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-box-seam me-2 text-primary-teal"></i>Aset / Inventaris Tertaut</h6>
+                @if($maintenance->asset)
+                    <span class="badge bg-primary-subtle text-primary">{{ $maintenance->asset->asset_code }}</span>
+                @endif
+            </div>
+            <div class="card-body">
+                @if($maintenance->asset)
+                    <div class="fw-bold text-dark mb-1">{{ $maintenance->asset->name }}</div>
+                    <div class="small text-muted mb-2">
+                        Kategori: <strong>{{ strtoupper($maintenance->asset->category ?? '-') }}</strong>
+                        @if($maintenance->asset->room)
+                            &bull; Kamar {{ $maintenance->asset->room->room_number }}
+                        @elseif($maintenance->asset->location_name)
+                            &bull; {{ $maintenance->asset->location_name }}
+                        @endif
+                    </div>
+                    <div class="d-flex justify-content-between small mb-3 p-2 rounded border" style="background-color: var(--sk-surface-subtle);">
+                        <span class="text-muted">Nilai Buku Aset:</span>
+                        <span class="fw-semibold">Rp {{ number_format((float) $maintenance->asset->current_book_value, 0, ',', '.') }}</span>
+                    </div>
+                    <a href="{{ route('dashboard.assets.show', $maintenance->asset->id) }}" class="btn btn-outline-teal btn-sm w-100 rounded-3">
+                        <i class="bi bi-box-arrow-up-right me-1"></i> Buka Kartu Detail Aset
+                    </a>
+                @else
+                    <p class="small text-muted mb-2 fst-italic">Tiket perbaikan ini belum ditautkan ke aset tertentu.</p>
+                    @if(!in_array($maintenance->status->value, ['completed', 'cancelled', 'rejected']) && !auth()->user()->isTenant())
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100 rounded-3" data-bs-toggle="modal" data-bs-target="#triageModal">
+                            <i class="bi bi-link-45deg me-1"></i> Tautkan Aset via Triase
+                        </button>
+                    @endif
                 @endif
             </div>
         </div>
@@ -330,6 +379,17 @@
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Jadwal Perbaikan</label>
                         <input type="date" name="scheduled_date" class="form-control" value="{{ $maintenance->scheduled_date?->format('Y-m-d') }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Tautkan ke Aset / Inventaris (Opsional)</label>
+                        <select name="asset_id" class="form-select">
+                            <option value="">-- Tidak Ditautkan ke Aset Tertentu --</option>
+                            @foreach($propertyAssets as $pa)
+                                <option value="{{ $pa->id }}" {{ $maintenance->asset_id == $pa->id ? 'selected' : '' }}>
+                                    [{{ $pa->asset_code }}] {{ $pa->name }}{{ $pa->room ? ' • Kamar ' . $pa->room->room_number : ($pa->location_name ? ' • ' . $pa->location_name : '') }}
+                                </option>
+                            @endforeach
+                        </select>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Catatan Triase</label>
@@ -401,18 +461,46 @@
                         <textarea name="diagnosis_notes" class="form-control" rows="2" placeholder="Penyebab kerusakan"></textarea>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Suku Cadang / Material</label>
-                        <input type="text" name="spare_parts" class="form-control" placeholder="Contoh: 1x Fitting Lampu Broco, 1x Bohlam LED 15W">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label fw-semibold mb-0">Suku Cadang / Material (Bisa Lebih dari 1 Part)</label>
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-3 py-1 px-2" id="addPartRowBtn">
+                                <i class="bi bi-plus-circle me-1"></i> Tambah Part
+                            </button>
+                        </div>
+                        <div id="partsRepeaterContainer" class="d-grid gap-2">
+                            <div class="row g-2 align-items-center part-row p-2 rounded-3 border" style="background-color: var(--sk-surface-subtle);">
+                                <div class="col-md-5">
+                                    <input type="text" name="parts[0][name]" class="form-control form-control-sm" placeholder="Nama part (mis. Fitting Lampu Broco)">
+                                </div>
+                                <div class="col-4 col-md-2">
+                                    <input type="text" inputmode="numeric" name="parts[0][qty]" class="form-control form-control-sm js-maint-qty" value="1" placeholder="Qty" autocomplete="off">
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <input type="text" inputmode="numeric" name="parts[0][unit_price]" class="form-control form-control-sm js-maint-price" value="0" placeholder="Harga (Rp)" autocomplete="off">
+                                </div>
+                                <div class="col-2 col-md-2 d-flex align-items-center justify-content-between gap-1">
+                                    <span class="small fw-semibold text-primary-teal part-subtotal text-truncate" title="Subtotal">Rp 0</span>
+                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1 remove-part-btn d-none" title="Hapus Part">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-text small">Subtotal seluruh part otomatis dijumlahkan ke <strong>Biaya Material / Komponen</strong>.</div>
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">Biaya Tenaga Kerja (Rp)</label>
-                            <input type="number" step="1000" name="labor_cost" class="form-control" value="0">
+                            <input type="text" inputmode="numeric" name="labor_cost" id="maintLaborCost" class="form-control js-maint-currency" value="0" placeholder="Contoh: 250.000" autocomplete="off">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">Biaya Material / Komponen (Rp)</label>
-                            <input type="number" step="1000" name="material_cost" class="form-control" value="0">
+                            <input type="text" inputmode="numeric" name="material_cost" id="maintMaterialCost" class="form-control js-maint-currency" value="0" placeholder="Contoh: 150.000" autocomplete="off">
                         </div>
+                    </div>
+                    <div class="p-2 px-3 rounded-3 border mb-3 d-flex justify-content-between align-items-center" style="background-color: var(--sk-surface-subtle);">
+                        <span class="small fw-semibold text-muted">Estimasi Total Biaya Perbaikan</span>
+                        <span class="fw-bold fs-6 text-primary-teal" id="maintTotalPreview">Rp 0</span>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Unggah Foto Hasil Perbaikan (Sesudah)</label>
@@ -486,3 +574,129 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const container = document.getElementById('partsRepeaterContainer');
+    const addBtn = document.getElementById('addPartRowBtn');
+    const laborEl = document.getElementById('maintLaborCost');
+    const materialEl = document.getElementById('maintMaterialCost');
+    const totalEl = document.getElementById('maintTotalPreview');
+    let partIndex = 1;
+
+    function parseDigits(val) {
+        const d = String(val || '').replace(/\D/g, '');
+        return d ? parseInt(d, 10) : 0;
+    }
+
+    function formatDots(num) {
+        const d = String(num || '').replace(/\D/g, '');
+        if (!d) return '0';
+        return String(parseInt(d, 10)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function updateTotalPreview() {
+        const labor = parseDigits(laborEl ? laborEl.value : 0);
+        const material = parseDigits(materialEl ? materialEl.value : 0);
+        if (totalEl) {
+            totalEl.textContent = 'Rp ' + formatDots(labor + material);
+        }
+    }
+
+    function recalcParts(syncMaterial) {
+        if (!container) return;
+        const rows = container.querySelectorAll('.part-row');
+        let sum = 0;
+
+        rows.forEach(function (row) {
+            const qtyEl = row.querySelector('.js-maint-qty');
+            const priceEl = row.querySelector('.js-maint-price');
+            const subEl = row.querySelector('.part-subtotal');
+            const rmBtn = row.querySelector('.remove-part-btn');
+
+            const qty = parseDigits(qtyEl ? qtyEl.value : 0);
+            const price = parseDigits(priceEl ? priceEl.value : 0);
+            const sub = qty * price;
+            sum += sub;
+
+            if (subEl) subEl.textContent = 'Rp ' + formatDots(sub);
+            if (rmBtn) rmBtn.classList.toggle('d-none', rows.length <= 1);
+        });
+
+        if (syncMaterial && materialEl) {
+            materialEl.value = formatDots(sum);
+        }
+        updateTotalPreview();
+    }
+
+    function bindRowInputs(row) {
+        const qtyEl = row.querySelector('.js-maint-qty');
+        const priceEl = row.querySelector('.js-maint-price');
+        const rmBtn = row.querySelector('.remove-part-btn');
+
+        if (qtyEl) {
+            qtyEl.addEventListener('input', function () {
+                this.value = formatDots(this.value);
+                recalcParts(true);
+            });
+        }
+        if (priceEl) {
+            priceEl.addEventListener('input', function () {
+                this.value = formatDots(this.value);
+                recalcParts(true);
+            });
+        }
+        if (rmBtn) {
+            rmBtn.addEventListener('click', function () {
+                row.remove();
+                recalcParts(true);
+            });
+        }
+    }
+
+    if (container) {
+        container.querySelectorAll('.part-row').forEach(bindRowInputs);
+    }
+
+    if (addBtn && container) {
+        addBtn.addEventListener('click', function () {
+            const idx = partIndex++;
+            const row = document.createElement('div');
+            row.className = 'row g-2 align-items-center part-row p-2 rounded-3 border';
+            row.style.backgroundColor = 'var(--sk-surface-subtle)';
+            row.innerHTML = `
+                <div class="col-md-5">
+                    <input type="text" name="parts[${idx}][name]" class="form-control form-control-sm" placeholder="Nama part / material">
+                </div>
+                <div class="col-4 col-md-2">
+                    <input type="text" inputmode="numeric" name="parts[${idx}][qty]" class="form-control form-control-sm js-maint-qty" value="1" placeholder="Qty" autocomplete="off">
+                </div>
+                <div class="col-6 col-md-3">
+                    <input type="text" inputmode="numeric" name="parts[${idx}][unit_price]" class="form-control form-control-sm js-maint-price" value="0" placeholder="Harga (Rp)" autocomplete="off">
+                </div>
+                <div class="col-2 col-md-2 d-flex align-items-center justify-content-between gap-1">
+                    <span class="small fw-semibold text-primary-teal part-subtotal text-truncate" title="Subtotal">Rp 0</span>
+                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1 remove-part-btn" title="Hapus Part">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(row);
+            bindRowInputs(row);
+            recalcParts(false);
+        });
+    }
+
+    [laborEl, materialEl].forEach(function (el) {
+        if (!el) return;
+        el.addEventListener('input', function () {
+            this.value = formatDots(this.value);
+            updateTotalPreview();
+        });
+    });
+
+    recalcParts(false);
+});
+</script>
+@endpush

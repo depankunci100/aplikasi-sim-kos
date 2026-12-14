@@ -1,4 +1,4 @@
-﻿@extends('layouts.public')
+@extends('layouts.public')
 
 @section('title', 'Form Pemesanan Kamar ' . $room->room_number)
 
@@ -56,7 +56,7 @@
                     </div>
 
                     <!-- Form Pengajuan -->
-                    <form action="{{ route('public.booking.submit') }}" method="POST" id="bookingForm" onsubmit="handleBookingSubmit(this);">
+                    <form action="{{ route('public.booking.submit') }}" method="POST" id="bookingForm" enctype="multipart/form-data" onsubmit="handleBookingSubmit(this);">
                         @csrf
                         <input type="hidden" name="room_id" value="{{ $room->id }}">
                         <input type="hidden" name="rental_type" value="{{ $rentalType }}">
@@ -104,6 +104,66 @@
                                 @error('notes')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
+                            </div>
+                        </div>
+
+                        <!-- Pilihan Pembayaran DP (Uang Muka) -->
+                        <div class="p-3 rounded-3 border mb-4" style="background-color: var(--sk-surface-subtle);">
+                            <h6 class="fw-bold mb-2">
+                                <i class="bi bi-wallet2 text-primary-teal me-1"></i> Pilihan Pembayaran Awal (DP / Pelunasan)
+                            </h6>
+                            <p class="small text-muted mb-3">
+                                Anda dapat langsung melampirkan pembayaran DP (Uang Muka) untuk mempercepat konfirmasi kamar, lalu melunasi sisanya saat check-in.
+                            </p>
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                <input type="radio" class="btn-check" name="dp_option" id="pubDpNone" value="none" {{ !$pricing['dp_required'] ? 'checked' : '' }} onchange="togglePublicDp()">
+                                <label class="btn btn-outline-secondary btn-sm rounded-3" for="pubDpNone">Bayar Nanti</label>
+
+                                <input type="radio" class="btn-check" name="dp_option" id="pubDpPartial" value="dp" {{ $pricing['dp_required'] ? 'checked' : '' }} onchange="togglePublicDp()">
+                                <label class="btn btn-outline-primary btn-sm rounded-3" for="pubDpPartial">
+                                    Bayar DP Sekarang (Rp {{ number_format($pricing['down_payment_amount'] > 0 ? $pricing['down_payment_amount'] : min(500000, $pricing['total_amount']), 0, ',', '.') }})
+                                </label>
+
+                                <input type="radio" class="btn-check" name="dp_option" id="pubDpFull" value="full" onchange="togglePublicDp()">
+                                <label class="btn btn-outline-success btn-sm rounded-3" for="pubDpFull">
+                                    Bayar Lunas (Rp {{ number_format($pricing['total_amount'], 0, ',', '.') }})
+                                </label>
+                            </div>
+
+                            <div id="pubDpFields" style="display: {{ $pricing['dp_required'] ? 'block' : 'none' }};">
+                                @php
+                                    $defaultPubDp = (int) old('down_payment_amount', ($pricing['down_payment_amount'] > 0 ? $pricing['down_payment_amount'] : min(500000, $pricing['total_amount'])));
+                                @endphp
+                                <div class="row g-2">
+                                    <div class="col-md-6" id="pubDpAmountWrap">
+                                        <label for="pub_dp_amount_display" class="form-label small fw-semibold text-muted">Nominal DP (Rp)</label>
+                                        <input type="text" inputmode="numeric" id="pub_dp_amount_display" class="form-control form-control-sm"
+                                               value="{{ number_format($defaultPubDp, 0, ',', '.') }}" placeholder="Contoh: 500.000" autocomplete="off">
+                                        <input type="hidden" name="down_payment_amount" id="pub_dp_amount" value="{{ $defaultPubDp }}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="pub_dp_method" class="form-label small fw-semibold text-muted">Metode Pembayaran</label>
+                                        <select name="dp_payment_method" id="pub_dp_method" class="form-select form-select-sm">
+                                            <option value="manual_transfer">Transfer Bank</option>
+                                            <option value="qris">QRIS</option>
+                                            <option value="cash">Tunai di Lokasi</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <label for="pub_dp_sender" class="form-label small fw-semibold text-muted mb-0">Atas Nama</label>
+                                            <div class="form-check form-check-inline m-0">
+                                                <input class="form-check-input" type="checkbox" id="pubSameAsBooker" checked onchange="syncPublicSenderName()">
+                                                <label class="form-check-label text-primary-teal" for="pubSameAsBooker" style="font-size: 0.72rem; cursor: pointer;">Samakan pemesan</label>
+                                            </div>
+                                        </div>
+                                        <input type="text" name="dp_sender_name" id="pub_dp_sender" class="form-control form-control-sm" placeholder="Nama rekening pengirim" readonly>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="pub_dp_proof" class="form-label small fw-semibold text-muted">Foto Bukti Transfer DP (Opsional)</label>
+                                        <input type="file" name="dp_proof_photo" id="pub_dp_proof" class="form-control form-control-sm" accept="image/jpeg,image/png,image/webp">
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
@@ -170,5 +230,50 @@
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Memproses Pemesanan...';
     }
+
+    function formatPubRibuan(rawValue) {
+        var digits = String(rawValue || '').replace(/\D/g, '');
+        if (!digits) return '';
+        return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function togglePublicDp() {
+        var isDp = document.getElementById('pubDpPartial').checked;
+        var isFull = document.getElementById('pubDpFull').checked;
+        document.getElementById('pubDpFields').style.display = (isDp || isFull) ? 'block' : 'none';
+        document.getElementById('pubDpAmountWrap').style.display = isDp ? 'block' : 'none';
+        syncPublicSenderName();
+    }
+
+    function syncPublicSenderName() {
+        var cb = document.getElementById('pubSameAsBooker');
+        var sender = document.getElementById('pub_dp_sender');
+        var guest = document.getElementById('guest_name');
+        if (!cb || !sender) return;
+
+        if (cb.checked) {
+            sender.value = guest ? guest.value.trim() : '';
+            sender.setAttribute('readonly', 'readonly');
+        } else {
+            sender.removeAttribute('readonly');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var dpDisplay = document.getElementById('pub_dp_amount_display');
+        var dpHidden = document.getElementById('pub_dp_amount');
+        if (dpDisplay && dpHidden) {
+            dpDisplay.addEventListener('input', function () {
+                var digits = this.value.replace(/\D/g, '');
+                dpHidden.value = digits;
+                this.value = formatPubRibuan(digits);
+            });
+        }
+        var guest = document.getElementById('guest_name');
+        if (guest) {
+            guest.addEventListener('input', syncPublicSenderName);
+        }
+        syncPublicSenderName();
+    });
 </script>
 @endpush

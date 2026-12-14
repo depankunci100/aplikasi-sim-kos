@@ -85,7 +85,53 @@ class BookingWebController extends Controller
             $tenants = User::where('role', 'tenant')->orderBy('name')->get();
         }
 
-        return view('dashboard.bookings.index', compact('bookings', 'kpis', 'properties', 'tenants'));
+        // Kumpulkan rentang tanggal terisi (Check-In / Terkonfirmasi / Ter-DP) per kamar
+        $allowedRoomIds = $properties->flatMap(fn ($p) => $p->rooms->pluck('id'))->unique()->values();
+        $occupiedRanges = [];
+
+        if ($allowedRoomIds->isNotEmpty()) {
+            $now = now();
+            $blockingBookings = Booking::with('invoices:id,booking_id,paid_amount,status')
+                ->whereIn('room_id', $allowedRoomIds)
+                ->where(function ($q) use ($now) {
+                    $q->whereIn('status', [
+                        BookingStatus::ACTIVE->value,
+                        BookingStatus::CONFIRMED->value,
+                    ])
+                    ->orWhere(function ($sub) use ($now) {
+                        $sub->where('status', BookingStatus::PENDING->value)
+                            ->where(function ($p) use ($now) {
+                                $p->whereNull('expires_at')
+                                    ->orWhere('expires_at', '>', $now)
+                                    ->orWhere('down_payment_amount', '>', 0)
+                                    ->orWhereHas('invoices', fn ($inv) => $inv->where('paid_amount', '>', 0));
+                            });
+                    });
+                })
+                ->get(['id', 'room_id', 'booking_code', 'status', 'start_date', 'end_date', 'down_payment_amount']);
+
+            foreach ($blockingBookings as $bk) {
+                $hasPaidDp = (float) $bk->down_payment_amount > 0
+                    || $bk->invoices->sum('paid_amount') > 0;
+
+                $label = match ($bk->status) {
+                    BookingStatus::ACTIVE => 'Sudah Check-In',
+                    BookingStatus::CONFIRMED => $hasPaidDp ? 'Ter-DP / Terkonfirmasi' : 'Terkonfirmasi',
+                    default => $hasPaidDp ? 'Sudah Ter-DP' : 'Menunggu Konfirmasi',
+                };
+
+                $occupiedRanges[$bk->room_id][] = [
+                    'start' => $bk->start_date->format('Y-m-d'),
+                    'end' => $bk->end_date->format('Y-m-d'),
+                    'start_fmt' => $bk->start_date->format('d/m/Y'),
+                    'end_fmt' => $bk->end_date->format('d/m/Y'),
+                    'label' => $label,
+                    'code' => $bk->booking_code,
+                ];
+            }
+        }
+
+        return view('dashboard.bookings.index', compact('bookings', 'kpis', 'properties', 'tenants', 'occupiedRanges'));
     }
 
     public function show(int $id): View
@@ -116,6 +162,13 @@ class BookingWebController extends Controller
             'guest_phone' => ['nullable', 'required_if:customer_type,guest', 'string', 'max:25'],
             'guest_id_card' => ['nullable', 'string', 'max:50'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'use_deposit' => ['nullable', 'boolean'],
+            'dp_option' => ['nullable', 'in:none,dp,full'],
+            'down_payment_amount' => ['nullable', 'numeric', 'min:0'],
+            'dp_payment_method' => ['nullable', 'in:cash,manual_transfer,qris,payment_gateway'],
+            'dp_sender_name' => ['nullable', 'string', 'max:150'],
+            'dp_proof_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'dp_notes' => ['nullable', 'string', 'max:500'],
         ]);
 
         // Cek kepemilikan properti kamar untuk staf
@@ -131,10 +184,31 @@ class BookingWebController extends Controller
             }
         }
 
+        $validated['use_deposit'] = $request->boolean('use_deposit');
+
+        $dpOption = $validated['dp_option'] ?? 'none';
+        if ($dpOption === 'dp' && (float) ($validated['down_payment_amount'] ?? 0) > 0) {
+            $validated['dp_paid_now'] = (float) $validated['down_payment_amount'];
+            $validated['dp_auto_verify'] = !$user->isTenant();
+        } elseif ($dpOption === 'full') {
+            $validated['dp_paid_now'] = 999999999; // otomatis disesuaikan ke total invoice
+            $validated['dp_auto_verify'] = !$user->isTenant();
+        }
+
+        if ($request->hasFile('dp_proof_photo')) {
+            $validated['dp_proof_photo'] = $request->file('dp_proof_photo')->store('payment_proofs', 'local');
+        }
+
         try {
             $booking = $this->bookingService->createBooking($validated, $user);
+            $msg = "Pemesanan berhasil dibuat dengan kode {$booking->booking_code}.";
+            if ($dpOption === 'dp' && ($validated['dp_paid_now'] ?? 0) > 0) {
+                $msg .= ' Pembayaran DP sebesar Rp ' . number_format((float) $booking->down_payment_amount, 0, ',', '.') . ' berhasil dicatat. Sisa tagihan dapat diselesaikan di menu Pelunasan.';
+            } elseif ($dpOption === 'full') {
+                $msg .= ' Pembayaran Lunas berhasil dicatat.';
+            }
             return redirect()->route('dashboard.bookings.show', $booking->id)
-                ->with('success', "Pemesanan berhasil dibuat dengan kode {$booking->booking_code}.");
+                ->with('success', $msg);
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors())->withInput();
         } catch (\DomainException $e) {

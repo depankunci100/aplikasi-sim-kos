@@ -5,6 +5,7 @@ namespace App\Services\Maintenance;
 use App\Enums\MaintenanceCategory;
 use App\Enums\MaintenancePriority;
 use App\Enums\MaintenanceStatus;
+use App\Models\Asset;
 use App\Models\Booking;
 use App\Models\Complaint;
 use App\Models\MaintenanceLog;
@@ -195,6 +196,14 @@ class MaintenanceService
             }
         }
 
+        $fixedAssetId = !empty($data['asset_id']) ? (int) $data['asset_id'] : null;
+        if ($fixedAssetId) {
+            $fixedAsset = Asset::find($fixedAssetId);
+            if (!$fixedAsset || $fixedAsset->property_id !== $propertyId) {
+                throw new DomainException("Aset ID {$fixedAssetId} tidak sesuai dengan properti yang dipilih.");
+            }
+        }
+
         $priorityEnum = MaintenancePriority::tryFrom($data['priority'] ?? 'normal') ?? MaintenancePriority::NORMAL;
         $categoryEnum = MaintenanceCategory::tryFrom($data['category'] ?? 'other') ?? MaintenanceCategory::OTHER;
 
@@ -218,6 +227,7 @@ class MaintenanceService
             $propertyId,
             $roomId,
             $assetId,
+            $fixedAssetId,
             $data,
             $actor,
             $priorityEnum,
@@ -230,6 +240,7 @@ class MaintenanceService
                 'property_id' => $propertyId,
                 'room_id' => $roomId,
                 'room_asset_id' => $assetId,
+                'asset_id' => $fixedAssetId,
                 'complaint_id' => $data['complaint_id'] ?? null,
                 'reporter_id' => $actor->id,
                 'assigned_to' => !empty($data['assigned_to']) ? (int) $data['assigned_to'] : null,
@@ -304,6 +315,17 @@ class MaintenanceService
 
             if (isset($data['scheduled_date'])) {
                 $maintenance->scheduled_date = $data['scheduled_date'];
+            }
+
+            if (array_key_exists('asset_id', $data)) {
+                $newAssetId = !empty($data['asset_id']) ? (int) $data['asset_id'] : null;
+                if ($newAssetId) {
+                    $fixedAsset = Asset::find($newAssetId);
+                    if (!$fixedAsset || $fixedAsset->property_id !== $maintenance->property_id) {
+                        throw new DomainException('Aset yang dipilih tidak sesuai dengan properti tiket ini.');
+                    }
+                }
+                $maintenance->asset_id = $newAssetId;
             }
 
             if ($maintenance->status === MaintenanceStatus::REPORTED) {

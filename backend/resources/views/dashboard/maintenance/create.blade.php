@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'Ajukan Tiket Perbaikan - SewaHunian')
 
@@ -22,11 +22,29 @@
 
                     <div class="row g-3">
                         <div class="col-md-6">
+                            @php
+                                $selectedPropId = old('property_id', $preselectedAsset?->property_id);
+                                $selectedRoomId = old('room_id', $preselectedAsset?->room_id);
+                                $selectedAssetId = old('asset_id', $preselectedAsset?->id);
+                            @endphp
                             <label class="form-label fw-semibold">Properti <span class="text-danger">*</span></label>
                             <select name="property_id" id="propertySelect" class="form-select @error('property_id') is-invalid @enderror" required>
                                 <option value="">-- Pilih Properti --</option>
                                 @foreach($properties as $prop)
-                                    <option value="{{ $prop->id }}" {{ old('property_id') == $prop->id ? 'selected' : '' }} data-rooms='@json($prop->rooms)'>
+                                    @php
+                                        $propAssetsPayload = $prop->assets->map(fn ($a) => [
+                                            'id' => $a->id,
+                                            'asset_code' => $a->asset_code,
+                                            'name' => $a->name,
+                                            'category' => $a->category,
+                                            'room_id' => $a->room_id,
+                                            'location_name' => $a->location_name,
+                                        ])->values();
+                                    @endphp
+                                    <option value="{{ $prop->id }}"
+                                            {{ $selectedPropId == $prop->id ? 'selected' : '' }}
+                                            data-rooms='@json($prop->rooms)'
+                                            data-assets='@json($propAssetsPayload)'>
                                         {{ $prop->name }}
                                     </option>
                                 @endforeach
@@ -41,6 +59,17 @@
                             </select>
                             <div class="form-text">Biarkan kosong jika kerusakan berada pada fasilitas umum kos.</div>
                             @error('room_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">
+                                <i class="bi bi-box-seam text-primary-teal me-1"></i>Aset / Inventaris Terkait (Opsional)
+                            </label>
+                            <select name="asset_id" id="assetSelect" class="form-select @error('asset_id') is-invalid @enderror">
+                                <option value="">-- Tidak Ditautkan ke Aset Tertentu --</option>
+                            </select>
+                            <div class="form-text">Pilih aset yang tercatat di menu <strong>Aset & Inventaris</strong> agar riwayat & biaya perbaikannya otomatis terekam pada kartu aset.</div>
+                            @error('asset_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-6">
@@ -101,14 +130,47 @@
     document.addEventListener('DOMContentLoaded', function() {
         const propSelect = document.getElementById('propertySelect');
         const roomSelect = document.getElementById('roomSelect');
+        const assetSelect = document.getElementById('assetSelect');
+        const initialRoomId = "{{ $selectedRoomId }}";
+        const initialAssetId = "{{ $selectedAssetId }}";
 
-        function updateRooms() {
+        function updateAssets(preferredAssetId) {
+            const selectedOpt = propSelect.options[propSelect.selectedIndex];
+            const currentRoomId = roomSelect.value;
+            const targetAssetId = preferredAssetId !== undefined ? preferredAssetId : assetSelect.value;
+            assetSelect.innerHTML = '<option value="">-- Tidak Ditautkan ke Aset Tertentu --</option>';
+
+            if (!selectedOpt || !selectedOpt.dataset.assets) return;
+
+            try {
+                const assets = JSON.parse(selectedOpt.dataset.assets);
+                assets.forEach(a => {
+                    // Jika kamar dipilih, tampilkan aset di kamar tersebut + aset area bersama (room_id null)
+                    if (currentRoomId && a.room_id && String(a.room_id) !== String(currentRoomId)) {
+                        return;
+                    }
+                    const opt = document.createElement('option');
+                    opt.value = a.id;
+                    const loc = a.location_name ? ` • ${a.location_name}` : '';
+                    opt.textContent = `[${a.asset_code}] ${a.name}${loc}`;
+                    if (targetAssetId && String(a.id) === String(targetAssetId)) {
+                        opt.selected = true;
+                    }
+                    assetSelect.appendChild(opt);
+                });
+            } catch (e) {}
+        }
+
+        function updateRooms(isInitial) {
             const selectedOpt = propSelect.options[propSelect.selectedIndex];
             roomSelect.innerHTML = '<option value="">Area Bersama / Seluruh Properti</option>';
 
-            if (!selectedOpt || !selectedOpt.dataset.rooms) return;
+            if (!selectedOpt || !selectedOpt.dataset.rooms) {
+                updateAssets(isInitial ? initialAssetId : '');
+                return;
+            }
 
-            const oldRoomId = "{{ old('room_id') }}";
+            const oldRoomId = isInitial ? initialRoomId : '';
             try {
                 const rooms = JSON.parse(selectedOpt.dataset.rooms);
                 rooms.forEach(r => {
@@ -121,10 +183,13 @@
                     roomSelect.appendChild(opt);
                 });
             } catch (e) {}
+
+            updateAssets(isInitial ? initialAssetId : '');
         }
 
-        propSelect.addEventListener('change', updateRooms);
-        if (propSelect.value) updateRooms();
+        propSelect.addEventListener('change', function() { updateRooms(false); });
+        roomSelect.addEventListener('change', function() { updateAssets(); });
+        if (propSelect.value) updateRooms(true);
     });
 </script>
 @endpush

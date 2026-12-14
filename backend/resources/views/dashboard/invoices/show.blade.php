@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'Kuitansi Tagihan ' . $invoice->invoice_number)
 
@@ -14,6 +14,11 @@
 @endpush
 
 @section('content')
+@php
+    $isCancelled = $invoice->status->value === 'cancelled'
+        || ($invoice->booking && in_array($invoice->booking->status->value, ['cancelled', 'rejected']));
+    $cancelReason = $invoice->booking?->cancellation_reason ?: $invoice->booking?->rejection_reason;
+@endphp
 <div class="mb-4 no-print d-flex justify-content-between align-items-center">
     <a href="{{ route('dashboard.invoices.index') }}" class="btn btn-outline-secondary btn-sm">
         <i class="bi bi-arrow-left"></i> Kembali ke Daftar Tagihan
@@ -39,6 +44,9 @@
         <div class="col-sm-5 text-sm-end mt-3 mt-sm-0">
             <h3 class="fw-bold text-dark mb-0">INVOICE</h3>
             <span class="fw-bold text-primary-teal fs-6">{{ $invoice->invoice_number }}</span>
+            @if($invoice->status->value === 'cancelled' || ($invoice->booking && in_array($invoice->booking->status->value, ['cancelled', 'rejected'])))
+                <div class="mt-1"><span class="badge text-bg-secondary"><i class="bi bi-x-circle me-1"></i> DIBATALKAN</span></div>
+            @endif
             <div class="small text-muted mt-1">Tanggal Terbit: {{ $invoice->created_at->format('d/m/Y') }}</div>
             <div class="small text-danger fw-semibold">Jatuh Tempo: {{ $invoice->due_date ? $invoice->due_date->format('d/m/Y') : '-' }}</div>
         </div>
@@ -135,8 +143,13 @@
                     <th class="text-end fs-6 text-success">Rp {{ number_format($invoice->paid_amount, 0, ',', '.') }}</th>
                 </tr>
                 <tr class="table-light">
-                    <th colspan="2" class="text-end text-danger fw-bold">Sisa Saldo Wajib Bayar:</th>
-                    <th class="text-end fs-5 text-danger fw-bold">Rp {{ number_format($invoice->remaining_balance, 0, ',', '.') }}</th>
+                    @if($isCancelled)
+                        <th colspan="2" class="text-end text-muted fw-bold">Sisa Saldo (Dibatalkan):</th>
+                        <th class="text-end fs-5 text-muted text-decoration-line-through">Rp {{ number_format($invoice->remaining_balance, 0, ',', '.') }}</th>
+                    @else
+                        <th colspan="2" class="text-end text-danger fw-bold">Sisa Saldo Wajib Bayar:</th>
+                        <th class="text-end fs-5 text-danger fw-bold">Rp {{ number_format($invoice->remaining_balance, 0, ',', '.') }}</th>
+                    @endif
                 </tr>
             </tfoot>
         </table>
@@ -194,13 +207,24 @@
             </p>
         </div>
         <div class="col-4 text-center">
-            @if($invoice->isPaid())
+            @if($isCancelled)
+                <div class="border border-secondary border-2 rounded p-2 text-secondary fw-bold text-uppercase" style="transform: rotate(-5deg);">
+                    <i class="bi bi-x-circle-fill fs-5"></i> DIBATALKAN
+                </div>
+                @if($cancelReason)
+                    <div class="small text-muted mt-2">{{ $cancelReason }}</div>
+                @endif
+            @elseif($invoice->isPaid())
                 <div class="border border-success border-2 rounded p-2 text-success fw-bold text-uppercase" style="transform: rotate(-5deg);">
                     <i class="bi bi-patch-check-fill fs-5"></i> LUNAS TERVERIFIKASI
                 </div>
+            @elseif($invoice->paid_amount > 0)
+                <div class="border border-warning border-2 rounded p-2 text-warning fw-bold text-uppercase" style="transform: rotate(-5deg);">
+                    <i class="bi bi-pie-chart-fill fs-5"></i> DP TERBAYAR • BELUM LUNAS
+                </div>
             @else
                 <div class="border border-danger border-2 rounded p-2 text-danger fw-bold text-uppercase" style="transform: rotate(-5deg);">
-                    <i class="bi bi-hourglass-split fs-5"></i> MENUNGGU PELUNASAN
+                    <i class="bi bi-hourglass-split fs-5"></i> MENUNGGU PEMBAYARAN
                 </div>
             @endif
         </div>

@@ -102,22 +102,12 @@
             </a>
             @endif
 
-            <!-- 1. DASHBOARD & ANALITIK -->
-            <div class="sk-nav-section">Dashboard & Analitik</div>
+            <!-- 1. BERANDA -->
+            <div class="sk-nav-section">Menu Utama</div>
             <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.index') ? 'active' : '' }}" href="{{ route('dashboard.index') }}">
                 <i class="bi bi-grid-1x2 sk-nav-icon"></i>
                 <span>Dashboard Utama</span>
             </a>
-
-            @if(!$authUser->isTenant())
-            <a class="sk-nav-link sidebar-link {{ !$hasFinanceAccess ? 'sk-nav-locked' : '' }} {{ request()->routeIs('dashboard.finance.*') ? 'active' : '' }}" href="{{ route('dashboard.finance.index') }}">
-                <i class="bi bi-pie-chart sk-nav-icon"></i>
-                <span>Dashboard Keuangan</span>
-                @if(!$hasFinanceAccess)
-                    <span class="sk-badge-pro ms-auto"><i class="bi bi-lock-fill"></i> PRO</span>
-                @endif
-            </a>
-            @endif
 
             @if($authUser->hasRole('master_admin', 'owner', 'manager', 'receptionist', 'staff') && !$authUser->isMasterAdmin())
             <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.subscription.*') ? 'active' : '' }}" href="{{ route('dashboard.subscription.index') }}">
@@ -131,146 +121,215 @@
             </a>
             @endif
 
-            <!-- 2. OPERASIONAL SEWA -->
-            <div class="sk-nav-section">Operasional Sewa</div>
-
-            @if($authUser->hasRole('master_admin', 'owner', 'manager'))
-            <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.properties.*') ? 'active' : '' }}" href="{{ route('dashboard.properties.index') }}">
-                <i class="bi bi-buildings sk-nav-icon"></i>
-                <span>Master Properti</span>
-            </a>
-            @endif
-
+            <!-- 2. MASTER DATA (Gabungan Master Properti, Gedung, Kamar, Aset, Meter, Tarif, Kategori) -->
             @if($authUser->hasRole('master_admin', 'owner', 'manager', 'receptionist', 'staff'))
-            <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.buildings.*') ? 'active' : '' }}" href="{{ route('dashboard.buildings.index') }}">
-                <i class="bi bi-building sk-nav-icon"></i>
-                <span>Master Gedung</span>
-            </a>
-            <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.rooms.*') ? 'active' : '' }}" href="{{ route('dashboard.rooms.index') }}">
-                <i class="bi bi-door-open sk-nav-icon"></i>
-                <span>Master Kamar</span>
-                @if($sidebarUsage && $sidebarUsage['max_rooms'] !== null)
-                    <span class="badge bg-body-secondary text-body ms-auto">{{ $sidebarUsage['rooms_count'] }}/{{ $sidebarUsage['max_rooms'] }}</span>
-                @endif
-            </a>
-            @endif
-
-            <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.bookings.*') ? 'active' : '' }}" href="{{ route('dashboard.bookings.index') }}">
-                <i class="bi bi-calendar-check sk-nav-icon"></i>
-                <span>Pemesanan (Booking)</span>
-            </a>
-
-            <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.invoices.*') ? 'active' : '' }}" href="{{ route('dashboard.invoices.index') }}">
-                <i class="bi bi-receipt sk-nav-icon"></i>
-                <span>Tagihan (Invoice)</span>
-            </a>
-
-            @if($authUser->hasRole('master_admin', 'owner', 'manager', 'receptionist'))
-            <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.payments.*') ? 'active' : '' }}" href="{{ route('dashboard.payments.index') }}">
-                <i class="bi bi-credit-card-2-front sk-nav-icon"></i>
-                <span>Verifikasi Pembayaran</span>
-            </a>
-            @endif
-
-            <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.deposits.index', 'dashboard.deposits.show') ? 'active' : '' }}" href="{{ route('dashboard.deposits.index') }}">
-                <i class="bi bi-shield-check sk-nav-icon"></i>
-                <span>Uang Jaminan (Deposit)</span>
-            </a>
-
-            <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.deposits.settlements.*') ? 'active' : '' }}" href="{{ route('dashboard.deposits.settlements.index') }}">
-                <i class="bi bi-box-arrow-right sk-nav-icon"></i>
-                <span>Penyelesaian Check-Out</span>
-            </a>
-
-            <!-- 3. UTILITAS & METERAN -->
-            @if($authUser->hasRole('master_admin', 'owner', 'manager', 'receptionist', 'staff'))
-            @php $isUtilitiesActive = request()->routeIs('dashboard.utilities.*'); @endphp
-            <div class="sk-nav-section">Utilitas & Meteran</div>
-            <a class="sk-nav-link {{ $isUtilitiesActive ? 'active' : '' }}" data-bs-toggle="collapse" href="#submenuUtilities" role="button" aria-expanded="{{ $isUtilitiesActive ? 'true' : 'false' }}" aria-controls="submenuUtilities">
-                <i class="bi bi-speedometer2 sk-nav-icon"></i>
-                <span>Meter & Utilitas</span>
+            @php
+                $isMasterActive = request()->routeIs(
+                    'dashboard.properties.*',
+                    'dashboard.buildings.*',
+                    'dashboard.room-types.*',
+                    'dashboard.rooms.*',
+                    'dashboard.assets.*',
+                    'dashboard.utilities.meters.*',
+                    'dashboard.utilities.tariffs.*',
+                    'dashboard.expenses.categories'
+                );
+            @endphp
+            <a class="sk-nav-link {{ $isMasterActive ? 'active' : '' }}" data-bs-toggle="collapse" href="#submenuMaster" role="button" aria-expanded="{{ $isMasterActive ? 'true' : 'false' }}" aria-controls="submenuMaster">
+                <i class="bi bi-database sk-nav-icon"></i>
+                <span>Master Data</span>
                 <i class="bi bi-chevron-right sk-chevron"></i>
             </a>
-            <div class="collapse {{ $isUtilitiesActive ? 'show' : '' }}" id="submenuUtilities">
+            <div class="collapse {{ $isMasterActive ? 'show' : '' }}" id="submenuMaster">
                 <ul class="sk-submenu">
+                    @if($authUser->hasRole('master_admin', 'owner', 'manager'))
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.properties.*') ? 'active' : '' }}" href="{{ route('dashboard.properties.index') }}">
+                            Master Properti
+                        </a>
+                    </li>
+                    @endif
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.buildings.*') ? 'active' : '' }}" href="{{ route('dashboard.buildings.index') }}">
+                            Master Gedung
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.room-types.*') ? 'active' : '' }}" href="{{ route('dashboard.room-types.index') }}">
+                            Master Tipe Kamar
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink d-flex align-items-center justify-content-between {{ request()->routeIs('dashboard.rooms.*') ? 'active' : '' }}" href="{{ route('dashboard.rooms.index') }}">
+                            <span>Master Kamar</span>
+                            @if($sidebarUsage && $sidebarUsage['max_rooms'] !== null)
+                                <span class="badge bg-body-secondary text-body">{{ $sidebarUsage['rooms_count'] }}/{{ $sidebarUsage['max_rooms'] }}</span>
+                            @endif
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.assets.*') ? 'active' : '' }}" href="{{ route('dashboard.assets.index') }}">
+                            Master Aset & Inventaris
+                        </a>
+                    </li>
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.utilities.meters.*') ? 'active' : '' }}" href="{{ route('dashboard.utilities.meters.index') }}">
                             Master Meter Listrik/Air
                         </a>
                     </li>
                     <li>
-                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.utilities.readings.*') ? 'active' : '' }}" href="{{ route('dashboard.utilities.readings.index') }}">
-                            Pencatatan & Review
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.utilities.tariffs.*') ? 'active' : '' }}" href="{{ route('dashboard.utilities.tariffs.index') }}">
+                            Pengaturan Tarif Utilitas
                         </a>
                     </li>
                     <li>
-                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.utilities.tariffs.*') ? 'active' : '' }}" href="{{ route('dashboard.utilities.tariffs.index') }}">
-                            Pengaturan Tarif
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.expenses.categories') ? 'active' : '' }}" href="{{ route('dashboard.expenses.categories') }}">
+                            Kategori Pengeluaran
                         </a>
                     </li>
                 </ul>
             </div>
             @endif
 
-            <!-- 4. FASILITAS & LAYANAN -->
-            <div class="sk-nav-section">Fasilitas & Layanan</div>
-
-            @if($authUser->hasRole('master_admin', 'owner', 'manager', 'receptionist', 'staff'))
-            <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.inspections.*') ? 'active' : '' }}" href="{{ route('dashboard.inspections.index') }}">
-                <i class="bi bi-clipboard2-check sk-nav-icon"></i>
-                <span>Inspeksi Kamar</span>
+            <!-- 3. OPERASIONAL SEWA (Booking, Invoice, Pelunasan, Verifikasi, Deposit, Check-Out, Pengumuman) -->
+            @php
+                $isOperasionalSewaActive = request()->routeIs(
+                    'dashboard.bookings.*',
+                    'dashboard.invoices.*',
+                    'dashboard.pelunasan.*',
+                    'dashboard.payments.*',
+                    'dashboard.deposits.*',
+                    'dashboard.announcements.*'
+                );
+            @endphp
+            <a class="sk-nav-link {{ $isOperasionalSewaActive ? 'active' : '' }}" data-bs-toggle="collapse" href="#submenuOperasionalSewa" role="button" aria-expanded="{{ $isOperasionalSewaActive ? 'true' : 'false' }}" aria-controls="submenuOperasionalSewa">
+                <i class="bi bi-calendar2-check sk-nav-icon"></i>
+                <span>Operasional Sewa</span>
+                <i class="bi bi-chevron-right sk-chevron"></i>
             </a>
-            <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.assets.*') ? 'active' : '' }}" href="{{ route('dashboard.assets.index') }}">
-                <i class="bi bi-box-seam sk-nav-icon"></i>
-                <span>Aset & Inventaris</span>
-            </a>
-            @endif
+            <div class="collapse {{ $isOperasionalSewaActive ? 'show' : '' }}" id="submenuOperasionalSewa">
+                <ul class="sk-submenu">
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.bookings.*') ? 'active' : '' }}" href="{{ route('dashboard.bookings.index') }}">
+                            Pemesanan (Booking)
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.invoices.*') ? 'active' : '' }}" href="{{ route('dashboard.invoices.index') }}">
+                            Tagihan (Invoice)
+                        </a>
+                    </li>
+                    @if($authUser->hasRole('master_admin', 'owner', 'manager', 'receptionist'))
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.pelunasan.*') ? 'active' : '' }}" href="{{ route('dashboard.pelunasan.index') }}">
+                            Pelunasan DP
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.payments.*') ? 'active' : '' }}" href="{{ route('dashboard.payments.index') }}">
+                            Verifikasi Pembayaran
+                        </a>
+                    </li>
+                    @endif
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.deposits.index', 'dashboard.deposits.show') ? 'active' : '' }}" href="{{ route('dashboard.deposits.index') }}">
+                            Uang Jaminan (Deposit)
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.deposits.settlements.*') ? 'active' : '' }}" href="{{ route('dashboard.deposits.settlements.index') }}">
+                            Penyelesaian Check-Out
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.announcements.*') ? 'active' : '' }}" href="{{ route('dashboard.announcements.index') }}">
+                            Papan Pengumuman
+                        </a>
+                    </li>
+                </ul>
+            </div>
 
-            <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.maintenance.*') ? 'active' : '' }}" href="{{ route('dashboard.maintenance.index') }}">
+            <!-- 4. OPERASIONAL ASET (Pencatatan Meter, Inspeksi, Perbaikan, Keluhan, Kebersihan) -->
+            @php
+                $isOperasionalAsetActive = request()->routeIs(
+                    'dashboard.utilities.readings.*',
+                    'dashboard.inspections.*',
+                    'dashboard.maintenance.*',
+                    'dashboard.complaints.*',
+                    'dashboard.housekeeping.*'
+                );
+            @endphp
+            <a class="sk-nav-link {{ $isOperasionalAsetActive ? 'active' : '' }}" data-bs-toggle="collapse" href="#submenuOperasionalAset" role="button" aria-expanded="{{ $isOperasionalAsetActive ? 'true' : 'false' }}" aria-controls="submenuOperasionalAset">
                 <i class="bi bi-tools sk-nav-icon"></i>
-                <span>Perbaikan (Maintenance)</span>
+                <span>Operasional Aset</span>
+                <i class="bi bi-chevron-right sk-chevron"></i>
             </a>
+            <div class="collapse {{ $isOperasionalAsetActive ? 'show' : '' }}" id="submenuOperasionalAset">
+                <ul class="sk-submenu">
+                    @if($authUser->hasRole('master_admin', 'owner', 'manager', 'receptionist', 'staff'))
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.utilities.readings.*') ? 'active' : '' }}" href="{{ route('dashboard.utilities.readings.index') }}">
+                            Pencatatan Meter & Review
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.inspections.*') ? 'active' : '' }}" href="{{ route('dashboard.inspections.index') }}">
+                            Inspeksi Kamar
+                        </a>
+                    </li>
+                    @endif
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.maintenance.*') ? 'active' : '' }}" href="{{ route('dashboard.maintenance.index') }}">
+                            Perbaikan (Maintenance)
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.complaints.*') ? 'active' : '' }}" href="{{ route('dashboard.complaints.index') }}">
+                            Keluhan Penghuni
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.housekeeping.*') ? 'active' : '' }}" href="{{ route('dashboard.housekeeping.index') }}">
+                            Kebersihan (Housekeeping)
+                        </a>
+                    </li>
+                </ul>
+            </div>
 
-            <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.complaints.*') ? 'active' : '' }}" href="{{ route('dashboard.complaints.index') }}">
-                <i class="bi bi-chat-left-dots sk-nav-icon"></i>
-                <span>Keluhan Penghuni</span>
-            </a>
-
-            <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.housekeeping.*') ? 'active' : '' }}" href="{{ route('dashboard.housekeeping.index') }}">
-                <i class="bi bi-stars sk-nav-icon"></i>
-                <span>Kebersihan (Housekeeping)</span>
-            </a>
-
-            <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.announcements.*') ? 'active' : '' }}" href="{{ route('dashboard.announcements.index') }}">
-                <i class="bi bi-megaphone sk-nav-icon"></i>
-                <span>Papan Pengumuman</span>
-            </a>
-
-            <!-- 5. FINANSIAL & LAPORAN -->
+            <!-- 4. KEUANGAN & LAPORAN (Gabungan Dashboard Keuangan, Pengeluaran, Laporan Finansial & Akuntansi) -->
             @if(!$authUser->isTenant())
-            @php $isReportsActive = request()->routeIs('dashboard.reports.*'); @endphp
-            <div class="sk-nav-section">Finansial & Laporan</div>
-
-            <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.expenses.index', 'dashboard.expenses.create', 'dashboard.expenses.show', 'dashboard.expenses.edit') ? 'active' : '' }}" href="{{ route('dashboard.expenses.index') }}">
-                <i class="bi bi-wallet2 sk-nav-icon"></i>
-                <span>Pengeluaran Operasional</span>
-            </a>
-
-            <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.expenses.categories') ? 'active' : '' }}" href="{{ route('dashboard.expenses.categories') }}">
-                <i class="bi bi-folder2 sk-nav-icon"></i>
-                <span>Kategori Pengeluaran</span>
-            </a>
-
-            <a class="sk-nav-link {{ !$hasFinanceAccess ? 'sk-nav-locked' : '' }} {{ $isReportsActive ? 'active' : '' }}" data-bs-toggle="collapse" href="#submenuReports" role="button" aria-expanded="{{ $isReportsActive ? 'true' : 'false' }}" aria-controls="submenuReports">
+            @php
+                $isKeuanganActive = request()->routeIs(
+                    'dashboard.finance.*',
+                    'dashboard.expenses.index',
+                    'dashboard.expenses.create',
+                    'dashboard.expenses.show',
+                    'dashboard.expenses.edit',
+                    'dashboard.reports.*',
+                    'dashboard.accounting.*'
+                );
+            @endphp
+            <a class="sk-nav-link {{ $isKeuanganActive ? 'active' : '' }}" data-bs-toggle="collapse" href="#submenuKeuangan" role="button" aria-expanded="{{ $isKeuanganActive ? 'true' : 'false' }}" aria-controls="submenuKeuangan">
                 <i class="bi bi-graph-up-arrow sk-nav-icon"></i>
-                <span>Laporan Finansial</span>
+                <span>Keuangan & Laporan</span>
                 @if(!$hasFinanceAccess)
                     <span class="sk-badge-pro ms-auto me-1"><i class="bi bi-lock-fill"></i> PRO</span>
                 @endif
                 <i class="bi bi-chevron-right sk-chevron {{ !$hasFinanceAccess ? 'ms-0' : '' }}"></i>
             </a>
-            <div class="collapse {{ $isReportsActive ? 'show' : '' }}" id="submenuReports">
+            <div class="collapse {{ $isKeuanganActive ? 'show' : '' }}" id="submenuKeuangan">
                 <ul class="sk-submenu">
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink d-flex align-items-center justify-content-between {{ !$hasFinanceAccess ? 'sk-nav-locked' : '' }} {{ request()->routeIs('dashboard.finance.*') ? 'active' : '' }}" href="{{ route('dashboard.finance.index') }}">
+                            <span>Dashboard Keuangan</span>
+                            @if(!$hasFinanceAccess)<i class="bi bi-lock-fill small text-muted"></i>@endif
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.expenses.index', 'dashboard.expenses.create', 'dashboard.expenses.show', 'dashboard.expenses.edit') ? 'active' : '' }}" href="{{ route('dashboard.expenses.index') }}">
+                            Pengeluaran Operasional
+                        </a>
+                    </li>
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.reports.income') ? 'active' : '' }}" href="{{ route('dashboard.reports.income') }}">
                             Laporan Pendapatan
@@ -296,41 +355,17 @@
                             Ringkasan Hasil Usaha
                         </a>
                     </li>
-                </ul>
-            </div>
-            @endif
-
-            <!-- 6. AKUNTANSI & JURNAL -->
-            @if($authUser->hasRole('master_admin', 'owner', 'manager', 'receptionist'))
-            @php $isAccountingReportsActive = request()->routeIs('dashboard.accounting.reports.*'); @endphp
-            <div class="sk-nav-section">Akuntansi & Jurnal</div>
-
-            <a class="sk-nav-link sidebar-link {{ !$hasFinanceAccess ? 'sk-nav-locked' : '' }} {{ request()->routeIs('dashboard.accounting.coa') ? 'active' : '' }}" href="{{ route('dashboard.accounting.coa') }}">
-                <i class="bi bi-diagram-3 sk-nav-icon"></i>
-                <span>Bagan Akun (COA)</span>
-                @if(!$hasFinanceAccess)
-                    <span class="sk-badge-pro ms-auto"><i class="bi bi-lock-fill"></i> PRO</span>
-                @endif
-            </a>
-
-            <a class="sk-nav-link sidebar-link {{ !$hasFinanceAccess ? 'sk-nav-locked' : '' }} {{ request()->routeIs('dashboard.accounting.journals.*') ? 'active' : '' }}" href="{{ route('dashboard.accounting.journals.index') }}">
-                <i class="bi bi-journal-text sk-nav-icon"></i>
-                <span>Jurnal Umum</span>
-                @if(!$hasFinanceAccess)
-                    <span class="sk-badge-pro ms-auto"><i class="bi bi-lock-fill"></i> PRO</span>
-                @endif
-            </a>
-
-            <a class="sk-nav-link {{ !$hasFinanceAccess ? 'sk-nav-locked' : '' }} {{ $isAccountingReportsActive ? 'active' : '' }}" data-bs-toggle="collapse" href="#submenuAccountingReports" role="button" aria-expanded="{{ $isAccountingReportsActive ? 'true' : 'false' }}" aria-controls="submenuAccountingReports">
-                <i class="bi bi-bank sk-nav-icon"></i>
-                <span>Laporan Akuntansi</span>
-                @if(!$hasFinanceAccess)
-                    <span class="sk-badge-pro ms-auto me-1"><i class="bi bi-lock-fill"></i> PRO</span>
-                @endif
-                <i class="bi bi-chevron-right sk-chevron {{ !$hasFinanceAccess ? 'ms-0' : '' }}"></i>
-            </a>
-            <div class="collapse {{ $isAccountingReportsActive ? 'show' : '' }}" id="submenuAccountingReports">
-                <ul class="sk-submenu">
+                    @if($authUser->hasRole('master_admin', 'owner', 'manager', 'receptionist'))
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.accounting.coa') ? 'active' : '' }}" href="{{ route('dashboard.accounting.coa') }}">
+                            Bagan Akun (COA)
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.accounting.journals.*') ? 'active' : '' }}" href="{{ route('dashboard.accounting.journals.index') }}">
+                            Jurnal Umum
+                        </a>
+                    </li>
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.accounting.reports.trial-balance') ? 'active' : '' }}" href="{{ route('dashboard.accounting.reports.trial-balance') }}">
                             Neraca Saldo
@@ -338,7 +373,7 @@
                     </li>
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.accounting.reports.income-statement') ? 'active' : '' }}" href="{{ route('dashboard.accounting.reports.income-statement') }}">
-                            Laba Rugi
+                            Laporan Laba Rugi
                         </a>
                     </li>
                     <li>
@@ -351,6 +386,7 @@
                             Rekonsiliasi Subledger
                         </a>
                     </li>
+                    @endif
                 </ul>
             </div>
             @endif

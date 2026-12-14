@@ -7,6 +7,7 @@ use App\Enums\RentalType;
 use App\Enums\RoomStatus;
 use App\Models\Booking;
 use App\Models\Invoice;
+use App\Models\Payment;
 use App\Models\Room;
 use App\Models\User;
 use Carbon\Carbon;
@@ -58,7 +59,7 @@ class BookingService
      * Menghitung estimasi biaya sewa, uang jaminan (deposit), dan uang muka (down payment)
      * Menggunakan backend sebagai satu-satunya single source of truth.
      */
-    public function calculatePricing(Room $room, string $rentalTypeStr, string $startDateStr, string $endDateStr): array
+    public function calculatePricing(Room $room, string $rentalTypeStr, string $startDateStr, string $endDateStr, bool $useDeposit = true): array
     {
         $room->loadMissing(['property', 'roomType']);
         $property = $room->property;
@@ -79,19 +80,30 @@ class BookingService
             $weeklyRate = $roomType->base_price_daily > 0 ? ($roomType->base_price_daily * 7 * 0.95) : ($roomType->base_price_monthly / 4);
             $rateAmount = (float) $weeklyRate * $weeks;
         } else {
-            // Bulanan / Tahunan / Quarterly
-            $months = max(1, ceil($days / 30));
+            // Bulanan / Tahunan / Quarterly berbasis bulan kalender (14 Des -> 14 Jan = 1 bulan, 30 hari = 1 bulan)
+            $fullMonths = 0;
+            while ($startDate->copy()->addMonthsNoOverflow($fullMonths + 1)->lte($endDate)) {
+                $fullMonths++;
+            }
+            $hasExtraDays = $endDate->gt($startDate->copy()->addMonthsNoOverflow($fullMonths));
+            $months = max(1, $fullMonths + ($hasExtraDays ? 1 : 0));
+
             if ($rentalType === RentalType::YEARLY && $roomType->base_price_yearly > 0) {
-                $years = max(1, ceil($days / 365));
+                $fullYears = 0;
+                while ($startDate->copy()->addYearsNoOverflow($fullYears + 1)->lte($endDate)) {
+                    $fullYears++;
+                }
+                $hasExtraYearDays = $endDate->gt($startDate->copy()->addYearsNoOverflow($fullYears));
+                $years = max(1, $fullYears + ($hasExtraYearDays ? 1 : 0));
                 $rateAmount = (float) $roomType->base_price_yearly * $years;
             } else {
                 $rateAmount = (float) $roomType->base_price_monthly * $months;
             }
         }
 
-        // Uang jaminan (deposit) terpisah dari sewa
+        // Uang jaminan (deposit) terpisah dari sewa (bisa diaktifkan / tanpa deposit)
         $depositAmount = 0.0;
-        if (!$rentalType->isShortTerm()) {
+        if ($useDeposit && !$rentalType->isShortTerm()) {
             $depositAmount = (float) ($property->deposit_amount > 0 ? $property->deposit_amount : 500000.00);
         }
 
@@ -153,7 +165,8 @@ class BookingService
                         $sub->where('status', BookingStatus::PENDING->value)
                             ->where(function ($exp) use ($now) {
                                 $exp->whereNull('expires_at')
-                                    ->orWhere('expires_at', '>', $now);
+                                    ->orWhere('expires_at', '>', $now)
+                                    ->orWhereHas('invoices', fn ($inv) => $inv->where('paid_amount', '>', 0));
                             });
                     });
                 })
@@ -171,7 +184,8 @@ class BookingService
             }
 
             // Hitung harga dari backend (single source of truth)
-            $pricing = $this->calculatePricing($room, $payload['rental_type'], $startDate, $endDate);
+            $useDeposit = array_key_exists('use_deposit', $payload) ? (bool) $payload['use_deposit'] : true;
+            $pricing = $this->calculatePricing($room, $payload['rental_type'], $startDate, $endDate, $useDeposit);
 
             $deadlineHours = $room->property->payment_deadline_hours ?: 24;
             $expiresAt = now()->addHours($deadlineHours);
@@ -198,6 +212,20 @@ class BookingService
             $accessToken = Str::random(60);
             $bookingCode = 'BK-' . date('Ymd') . '-' . strtoupper(Str::random(6));
 
+            // Penentuan nominal DP (bisa custom dari form pemesanan, default mengikuti kebijakan properti)
+            $paymentOption = $payload['dp_option'] ?? null; // 'none', 'dp', 'full'
+            $dpAmount = (float) $pricing['down_payment_amount'];
+
+            if ($paymentOption === 'full') {
+                $dpAmount = (float) $pricing['total_amount'];
+            } elseif ($paymentOption === 'dp' && isset($payload['down_payment_amount']) && (float) $payload['down_payment_amount'] > 0) {
+                $dpAmount = min((float) $payload['down_payment_amount'], (float) $pricing['total_amount']);
+            } elseif ($paymentOption === 'none') {
+                $dpAmount = 0.0;
+            } elseif (isset($payload['down_payment_amount']) && (float) $payload['down_payment_amount'] > 0) {
+                $dpAmount = min((float) $payload['down_payment_amount'], (float) $pricing['total_amount']);
+            }
+
             $booking = Booking::create([
                 'booking_code' => $bookingCode,
                 'property_id' => $room->property_id,
@@ -213,7 +241,7 @@ class BookingService
                 'end_date' => $endDate,
                 'rate_amount' => $pricing['rate_amount'],
                 'deposit_amount' => $pricing['deposit_amount'],
-                'down_payment_amount' => $pricing['down_payment_amount'],
+                'down_payment_amount' => round($dpAmount, 2),
                 'total_amount' => $pricing['total_amount'],
                 'status' => BookingStatus::PENDING,
                 'notes' => $payload['notes'] ?? null,
@@ -222,7 +250,7 @@ class BookingService
 
             // Terbitkan invoice awal untuk booking ini
             $invoiceNumber = 'INV-' . date('Ymd') . '-' . strtoupper(Str::random(6));
-            Invoice::create([
+            $invoice = Invoice::create([
                 'invoice_number' => $invoiceNumber,
                 'property_id' => $room->property_id,
                 'booking_id' => $booking->id,
@@ -239,7 +267,34 @@ class BookingService
                 'due_date' => $expiresAt->toDateString(),
             ]);
 
-            return $booking->load(['property', 'room.roomType', 'invoices']);
+            // Jika pembayaran DP / Lunas langsung dicatat saat pemesanan
+            $dpPaidNow = (float) ($payload['dp_paid_now'] ?? 0);
+            if ($dpPaidNow > 0) {
+                $dpPaidNow = min($dpPaidNow, (float) $invoice->total_amount);
+                $isAutoVerified = (bool) ($payload['dp_auto_verify'] ?? false) && $actor !== null && !$actor->isTenant();
+
+                Payment::create([
+                    'payment_code' => 'PAY-' . date('Ymd') . '-' . strtoupper(Str::random(6)),
+                    'invoice_id' => $invoice->id,
+                    'user_id' => $userId ?? $actor?->id,
+                    'payment_method' => $payload['dp_payment_method'] ?? 'manual_transfer',
+                    'payment_provider' => $payload['dp_payment_provider'] ?? null,
+                    'amount' => round($dpPaidNow, 2),
+                    'sender_name' => $payload['dp_sender_name'] ?? $guestName,
+                    'sender_bank' => $payload['dp_sender_bank'] ?? null,
+                    'proof_photo' => $payload['dp_proof_photo'] ?? null,
+                    'status' => $isAutoVerified ? 'verified' : 'pending',
+                    'verified_by' => $isAutoVerified ? $actor->id : null,
+                    'verified_at' => $isAutoVerified ? now() : null,
+                    'verification_notes' => $payload['dp_notes'] ?? ($dpPaidNow >= (float) $invoice->total_amount ? 'Pembayaran Lunas saat pemesanan kamar.' : 'Pembayaran DP saat pemesanan kamar.'),
+                ]);
+
+                if ($isAutoVerified) {
+                    $invoice->syncPaidAmountAndStatus();
+                }
+            }
+
+            return $booking->load(['property', 'room.roomType', 'invoices.payments']);
         });
     }
 
@@ -304,8 +359,10 @@ class BookingService
             $lockedBooking->confirmed_by = $actor->id;
             $lockedBooking->save();
 
-            // Batalkan invoice terkait yang belum dibayar
-            $lockedBooking->invoices()->where('status', 'unpaid')->update(['status' => 'cancelled']);
+            // Batalkan semua invoice terkait yang belum lunas (termasuk unpaid, DP/partially_paid, overdue)
+            $lockedBooking->invoices()
+                ->whereIn('status', ['unpaid', 'partially_paid', 'overdue'])
+                ->update(['status' => 'cancelled']);
 
             return $lockedBooking->fresh(['property', 'room.roomType', 'invoices']);
         });
@@ -336,8 +393,10 @@ class BookingService
             }
             $lockedBooking->save();
 
-            // Batalkan invoice yang belum terbayar
-            $lockedBooking->invoices()->where('status', 'unpaid')->update(['status' => 'cancelled']);
+            // Batalkan semua invoice yang belum lunas (termasuk unpaid, DP/partially_paid, overdue)
+            $lockedBooking->invoices()
+                ->whereIn('status', ['unpaid', 'partially_paid', 'overdue'])
+                ->update(['status' => 'cancelled']);
 
             return $lockedBooking->fresh(['property', 'room.roomType', 'invoices', 'cancelledByUser']);
         });
@@ -354,6 +413,18 @@ class BookingService
 
             if ($lockedBooking->status !== BookingStatus::CONFIRMED) {
                 throw new \DomainException("Check-in hanya dapat diproses untuk pemesanan yang telah Terkonfirmasi (CONFIRMED). Status saat ini: {$lockedBooking->status->label()}.");
+            }
+
+            // Wajib lunas sebelum proses Check-In
+            $activeInvoices = $lockedBooking->invoices()->where('status', '!=', 'cancelled')->get();
+            $remainingBalance = (float) $activeInvoices->sum('remaining_balance');
+            $hasUnpaidInvoice = $activeInvoices->contains(fn ($inv) => !$inv->isPaid());
+            if ($activeInvoices->isNotEmpty() && ($hasUnpaidInvoice || $remainingBalance > 0)) {
+                throw new \DomainException(
+                    'Check-in tidak dapat diproses karena tagihan belum lunas (sisa pelunasan: Rp ' .
+                    number_format($remainingBalance, 0, ',', '.') .
+                    '). Silakan selesaikan pelunasan di menu Pelunasan DP terlebih dahulu.'
+                );
             }
 
             $room = Room::where('id', $lockedBooking->room_id)->lockForUpdate()->firstOrFail();

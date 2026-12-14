@@ -17,6 +17,8 @@ class RoomType extends Model
         'description',
         'base_price_daily',
         'base_price_monthly',
+        'base_price_quarterly',
+        'base_price_semiannual',
         'base_price_yearly',
         'max_occupants',
         'size_m2',
@@ -27,6 +29,8 @@ class RoomType extends Model
     protected $casts = [
         'base_price_daily' => 'decimal:2',
         'base_price_monthly' => 'decimal:2',
+        'base_price_quarterly' => 'decimal:2',
+        'base_price_semiannual' => 'decimal:2',
         'base_price_yearly' => 'decimal:2',
         'size_m2' => 'decimal:2',
         'facilities' => 'array',
