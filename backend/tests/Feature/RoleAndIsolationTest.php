@@ -108,11 +108,13 @@ class RoleAndIsolationTest extends TestCase
         ]);
 
         // Booking pertama berhasil
+        $start1 = now()->addDay()->toDateString();
+        $end1 = now()->addDays(30)->toDateString();
         $payload1 = [
             'room_id' => $room->id,
             'rental_type' => 'monthly',
-            'start_date' => '2026-11-01',
-            'end_date' => '2026-11-30',
+            'start_date' => $start1,
+            'end_date' => $end1,
         ];
 
         $resp1 = $this->actingAs($tenant1, 'sanctum')->postJson('/api/v1/bookings', $payload1);
@@ -125,8 +127,8 @@ class RoleAndIsolationTest extends TestCase
         $payload2 = [
             'room_id' => $room->id,
             'rental_type' => 'monthly',
-            'start_date' => '2026-11-15',
-            'end_date' => '2026-12-15',
+            'start_date' => now()->addDays(15)->toDateString(),
+            'end_date' => now()->addDays(45)->toDateString(),
         ];
 
         $resp2 = $this->actingAs($tenant2, 'sanctum')->postJson('/api/v1/bookings', $payload2);

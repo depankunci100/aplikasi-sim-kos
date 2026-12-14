@@ -41,8 +41,8 @@ class SidebarLayoutTest extends TestCase
 
         $this->assertStringContainsString('id="sidebarMenu"', $content);
         $this->assertStringContainsString('id="sidebarToggleBtn"', $content);
-        $this->assertStringContainsString('SIM KOS', $content);
-        $this->assertStringContainsString('& Guesthouse', $content);
+        $this->assertStringContainsString('Sewa', $content);
+        $this->assertStringContainsString('Hunian', $content);
 
         // Extract sidebar content only
         $start = strpos($content, 'id="sidebarMenu"');

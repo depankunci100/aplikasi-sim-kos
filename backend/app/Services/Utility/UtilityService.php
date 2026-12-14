@@ -76,7 +76,7 @@ class UtilityService
         if ($user->isTenant()) {
             // Penyewa hanya melihat meter kamar miliknya yang aktif/disewa
             $activeRoomIds = Booking::where('user_id', $user->id)
-                ->whereIn('status', ['confirmed', 'checked_in'])
+                ->whereIn('status', ['confirmed', 'active'])
                 ->pluck('room_id')
                 ->filter();
 
@@ -466,7 +466,7 @@ class UtilityService
         } elseif ($roomId) {
             // Cari booking aktif pada tanggal pembacaan
             $activeBooking = Booking::where('room_id', $roomId)
-                ->whereIn('status', ['confirmed', 'checked_in'])
+                ->whereIn('status', ['confirmed', 'active'])
                 ->where('start_date', '<=', $readingDate)
                 ->where('end_date', '>=', $readingDate)
                 ->first();
@@ -779,7 +779,7 @@ class UtilityService
                 $tenantId = $reading->booking->user_id;
             } elseif ($reading->room_id) {
                 $activeBooking = Booking::where('room_id', $reading->room_id)
-                    ->whereIn('status', ['confirmed', 'checked_in'])
+                    ->whereIn('status', ['confirmed', 'active'])
                     ->latest('id')
                     ->first();
 
@@ -936,7 +936,7 @@ class UtilityService
             } elseif ($reading->room_id) {
                 $isAuthorized = Booking::where('room_id', $reading->room_id)
                     ->where('user_id', $user->id)
-                    ->whereIn('status', ['confirmed', 'checked_in'])
+                    ->whereIn('status', ['confirmed', 'active'])
                     ->exists();
             }
         }

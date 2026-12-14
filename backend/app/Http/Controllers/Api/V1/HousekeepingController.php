@@ -87,7 +87,7 @@ class HousekeepingController extends ApiController
                 if ($task->room_id) {
                     $isRoomRented = \App\Models\Booking::where('user_id', $user->id)
                         ->where('room_id', $task->room_id)
-                        ->whereIn('status', ['confirmed', 'checked_in'])
+                        ->whereIn('status', ['confirmed', 'active'])
                         ->exists();
                 }
                 if (!$isRoomRented) {

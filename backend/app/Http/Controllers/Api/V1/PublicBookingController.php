@@ -67,15 +67,23 @@ class PublicBookingController extends ApiController
             $query->where('room_type_id', $validated['room_type_id']);
         }
 
-        $allRooms = $query->get();
+        $now = now();
+        $startDate = $validated['start_date'];
+        $endDate = $validated['end_date'];
 
-        $availableRooms = $allRooms->filter(function ($room) use ($validated) {
-            return $this->bookingService->checkRoomAvailability(
-                $room->id,
-                $validated['start_date'],
-                $validated['end_date']
-            );
-        })->values();
+        $availableRooms = $query->whereDoesntHave('bookings', function ($b) use ($now, $startDate, $endDate) {
+            $b->where(function ($q) use ($now) {
+                $q->whereIn('status', [
+                    \App\Enums\BookingStatus::CONFIRMED->value,
+                    \App\Enums\BookingStatus::ACTIVE->value,
+                ])->orWhere(function ($sub) use ($now) {
+                    $sub->where('status', \App\Enums\BookingStatus::PENDING->value)
+                        ->where(fn ($exp) => $exp->whereNull('expires_at')->orWhere('expires_at', '>', $now));
+                });
+            })
+            ->where('start_date', '<', $endDate)
+            ->where('end_date', '>', $startDate);
+        })->get();
 
         // Sertakan kalkulasi harga estimasi untuk setiap kamar yang tersedia
         $rentalType = $validated['rental_type'] ?? 'monthly';

@@ -8,11 +8,11 @@ use App\Models\Booking;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\User;
-use App\Services\Payment\Providers\ManualTransferProvider;
 use DomainException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class PaymentService
@@ -70,13 +70,19 @@ class PaymentService
         }
 
         $providerName = $payload['payment_provider'] ?? 'manual_transfer';
-        $provider = new Providers\ManualTransferProvider($providerName);
 
-        $paymentPayload = array_merge($payload, [
+        return Payment::create([
+            'payment_code' => 'PAY-' . date('Ymd') . '-' . strtoupper(Str::random(6)),
+            'invoice_id' => $invoice->id,
+            'user_id' => $user->id,
+            'payment_method' => $payload['payment_method'] ?? 'manual_transfer',
+            'payment_provider' => $providerName,
+            'amount' => $amount,
+            'sender_name' => $payload['sender_name'] ?? null,
+            'sender_bank' => $payload['sender_bank'] ?? null,
             'proof_photo' => $proofPath,
+            'status' => 'pending',
         ]);
-
-        return $provider->processPayment($invoice, $user, $amount, $paymentPayload);
     }
 
     /**
@@ -102,6 +108,12 @@ class PaymentService
 
             // Otorisasi hak akses properti petugas verifikator
             $this->validateVerifierAuthorization($invoice, $verifier);
+
+            if ($invoice->isPaid() || (float) $lockedPayment->amount > $invoice->remaining_balance) {
+                throw new DomainException(
+                    "Nominal pembayaran melebihi sisa tagihan (Rp " . number_format($invoice->remaining_balance, 0, ',', '.') . ")."
+                );
+            }
 
             // Update status pembayaran
             $lockedPayment->status = 'verified';

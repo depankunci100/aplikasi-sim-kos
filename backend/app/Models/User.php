@@ -173,5 +173,20 @@ class User extends Authenticatable
     {
         return $this->hasMany(Booking::class);
     }
+
+    public function accessiblePropertyIds(): \Illuminate\Support\Collection
+    {
+        return \Illuminate\Support\Facades\DB::table('property_users')
+            ->where('user_id', $this->id)
+            ->pluck('property_id');
+    }
+
+    public function activeBookingRoomIds(): \Illuminate\Support\Collection
+    {
+        return $this->bookings()
+            ->whereIn('status', [\App\Enums\BookingStatus::CONFIRMED->value, \App\Enums\BookingStatus::ACTIVE->value])
+            ->pluck('room_id')
+            ->filter();
+    }
 }
 

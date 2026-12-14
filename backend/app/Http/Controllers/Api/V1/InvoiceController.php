@@ -28,7 +28,7 @@ class InvoiceController extends ApiController
             $query->where('user_id', $user->id);
         } elseif (!$user->isSuperAdmin()) {
             // Owner dan Staf hanya melihat invoice pada properti yang ditugaskan
-            $propertyIds = DB::table('property_users')->where('user_id', $user->id)->pluck('property_id');
+            $propertyIds = $user->accessiblePropertyIds();
             $query->where(function ($q) use ($propertyIds) {
                 $q->whereIn('property_id', $propertyIds)
                   ->orWhereHas('booking', fn ($b) => $b->whereIn('property_id', $propertyIds));
@@ -59,7 +59,7 @@ class InvoiceController extends ApiController
         if ($user->isTenant()) {
             $query->where('user_id', $user->id);
         } elseif (!$user->isSuperAdmin()) {
-            $propertyIds = DB::table('property_users')->where('user_id', $user->id)->pluck('property_id');
+            $propertyIds = $user->accessiblePropertyIds();
             $query->where(function ($q) use ($propertyIds) {
                 $q->whereIn('property_id', $propertyIds)
                   ->orWhereHas('booking', fn ($b) => $b->whereIn('property_id', $propertyIds));

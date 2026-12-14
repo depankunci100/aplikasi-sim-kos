@@ -34,6 +34,17 @@ class PasswordRecoveryService
 
         $tenant = User::where('role', 'tenant')->findOrFail($tenantId);
 
+        if (!$actor->isSuperAdmin()) {
+            $actorPropertyIds = $actor->accessiblePropertyIds();
+            $belongsToActor = $tenant->bookings()
+                ->whereIn('property_id', $actorPropertyIds)
+                ->exists();
+
+            if (!$belongsToActor) {
+                throw new DomainException('Penyewa tidak terdaftar pada properti yang Anda kelola.');
+            }
+        }
+
         // Batasi frekuensi inisiasi reset (rate limiting)
         $recentAttempts = PasswordResetLog::where('user_id', $tenant->id)
             ->where('created_at', '>=', now()->subHour())

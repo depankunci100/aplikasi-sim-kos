@@ -612,7 +612,7 @@ class BookingEndToEndTest extends TestCase
         $this->get('/catalog')->assertStatus(200);
 
         // 2. Detail kamar publik
-        $this->get("/rooms/{$this->roomA1->id}")->assertStatus(200);
+        $this->get("/rooms/" . \App\Support\OpaqueId::encode($this->roomA1->id))->assertStatus(200);
 
         // 3. Dashboard booking index (Authenticated Staf)
         $this->actingAs($this->staffA)
@@ -640,7 +640,7 @@ class BookingEndToEndTest extends TestCase
 
         // 6. Test Dashboard Booking Show page (renders invoice badgeClass without error)
         $this->actingAs($this->staffA)
-            ->get("/dashboard/bookings/{$booking->id}")
+            ->get("/dashboard/bookings/" . \App\Support\OpaqueId::encode($booking->id))
             ->assertStatus(200)
             ->assertSee($booking->booking_code);
 
@@ -652,8 +652,8 @@ class BookingEndToEndTest extends TestCase
             'guest_email' => 'drawer@test.com',
             'guest_phone' => '08987654321',
             'rental_type' => 'monthly',
-            'start_date' => '2026-12-05',
-            'end_date' => '2027-01-05',
+            'start_date' => now()->addDays(35)->toDateString(),
+            'end_date' => now()->addDays(65)->toDateString(),
         ]);
         $postResponse->assertSessionHasNoErrors();
         $postResponse->assertStatus(302);
