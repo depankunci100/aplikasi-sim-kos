@@ -8,6 +8,8 @@ use App\Http\Controllers\Web\InspectionWebController;
 use App\Http\Controllers\Web\InvoiceWebController;
 use App\Http\Controllers\Web\MaintenanceWebController;
 use App\Http\Controllers\Web\PaymentVerificationController;
+use App\Http\Controllers\Web\PelunasanWebController;
+use App\Http\Controllers\Web\RoomTypeWebController;
 use App\Http\Controllers\Web\RoomWebController;
 use App\Http\Controllers\Web\UtilityWebController;
 use App\Http\Controllers\Web\BookingWebController;
@@ -113,6 +115,10 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
         Route::get('/payments/{id}/proof', [PaymentVerificationController::class, 'streamProof'])->name('payments.proof');
         Route::post('/payments/{id}/verify', [PaymentVerificationController::class, 'verify'])->name('payments.verify');
         Route::post('/payments/{id}/reject', [PaymentVerificationController::class, 'reject'])->name('payments.reject');
+
+        // Menu Pelunasan DP & Sisa Tagihan Booking
+        Route::get('/pelunasan', [PelunasanWebController::class, 'index'])->name('pelunasan.index');
+        Route::post('/pelunasan/{id}/bayar', [PelunasanWebController::class, 'pay'])->name('pelunasan.pay');
     });
 
     // Invoices Listing & Print-Ready Receipt View
@@ -142,6 +148,14 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
         Route::put('/{building}', [\App\Http\Controllers\Web\BuildingWebController::class, 'update'])->name('update');
         Route::post('/{building}/toggle-active', [\App\Http\Controllers\Web\BuildingWebController::class, 'toggleActive'])->name('toggle-active');
         Route::delete('/{building}', [\App\Http\Controllers\Web\BuildingWebController::class, 'destroy'])->name('destroy');
+    });
+
+    // Master Tipe Kamar (Staff, Kasir, Manager, Owner, Master Admin)
+    Route::middleware('role:master_admin,owner,manager,receptionist,staff')->prefix('room-types')->name('room-types.')->group(function () {
+        Route::get('/', [RoomTypeWebController::class, 'index'])->name('index');
+        Route::post('/', [RoomTypeWebController::class, 'store'])->name('store');
+        Route::put('/{id}', [RoomTypeWebController::class, 'update'])->name('update');
+        Route::delete('/{id}', [RoomTypeWebController::class, 'destroy'])->name('destroy');
     });
 
     // Master Kamar & Unit Hunian (Staff, Kasir, Manager, Owner, Master Admin)

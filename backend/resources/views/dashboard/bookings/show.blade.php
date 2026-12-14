@@ -35,8 +35,14 @@
                 </div>
 
                 <!-- Action Buttons Toolbar -->
-                <div class="d-flex flex-wrap gap-2">
-                    @if(auth()->user()->hasRole('super_admin', 'owner', 'manager', 'receptionist'))
+                @php
+                    $activeInvoices = $booking->invoices->filter(fn ($inv) => $inv->status->value !== 'cancelled');
+                    $unpaidInvoice = $activeInvoices->first(fn ($inv) => !$inv->isPaid());
+                    $remainingBalance = (float) $activeInvoices->sum('remaining_balance');
+                    $isFullyPaid = $activeInvoices->isEmpty() || (!$unpaidInvoice && $remainingBalance <= 0);
+                @endphp
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    @if(auth()->user()->hasRole('master_admin', 'super_admin', 'owner', 'manager', 'receptionist'))
                         @if($booking->canConfirm())
                             <button type="button" class="btn btn-sm btn-teal" data-bs-toggle="modal" data-bs-target="#confirmBookingModal">
                                 <i class="bi bi-check2-circle me-1"></i> Konfirmasi Booking
@@ -47,9 +53,22 @@
                         @endif
 
                         @if($booking->canCheckIn())
-                            <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#checkInModal">
-                                <i class="bi bi-box-arrow-in-right me-1"></i> Proses Check-In
-                            </button>
+                            @if($isFullyPaid)
+                                <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#checkInModal">
+                                    <i class="bi bi-box-arrow-in-right me-1"></i> Proses Check-In
+                                </button>
+                            @else
+                                <span class="d-inline-block" tabindex="0" title="Tagihan belum lunas. Lunasi sisa Rp {{ number_format($remainingBalance, 0, ',', '.') }} terlebih dahulu untuk Check-In.">
+                                    <button type="button" class="btn btn-sm btn-secondary" disabled style="pointer-events: none;">
+                                        <i class="bi bi-lock-fill me-1"></i> Proses Check-In (Belum Lunas)
+                                    </button>
+                                </span>
+                                @if($unpaidInvoice)
+                                    <a href="{{ route('dashboard.pelunasan.index', ['search' => $unpaidInvoice->invoice_number]) }}" class="btn btn-sm btn-warning text-dark fw-semibold">
+                                        <i class="bi bi-cash-coin me-1"></i> Lunasi Sekarang
+                                    </a>
+                                @endif
+                            @endif
                         @endif
 
                         @if($booking->canCheckOut())
@@ -75,6 +94,19 @@
                     @endif
                 </div>
             </div>
+            @if($booking->canCheckIn() && !$isFullyPaid)
+                <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 mb-0 py-2 px-3 small rounded-3">
+                    <div>
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        <strong>Check-In terkunci:</strong> Tagihan pemesanan ini belum lunas (sisa pelunasan <strong>Rp {{ number_format($remainingBalance, 0, ',', '.') }}</strong>). Selesaikan pelunasan terlebih dahulu agar tombol Check-In aktif.
+                    </div>
+                    @if($unpaidInvoice)
+                        <a href="{{ route('dashboard.pelunasan.index', ['search' => $unpaidInvoice->invoice_number]) }}" class="btn btn-sm btn-warning text-dark fw-semibold py-1 px-2">
+                            <i class="bi bi-cash-coin me-1"></i> Ke Menu Pelunasan
+                        </a>
+                    @endif
+                </div>
+            @endif
         </div>
     </div>
 
@@ -288,7 +320,12 @@
                                 </div>
                             @endif
 
-                            <div class="mt-2 text-end">
+                            <div class="mt-2 d-flex justify-content-end gap-2">
+                                @if(!$inv->isPaid() && auth()->user()->hasRole('master_admin', 'owner', 'manager', 'receptionist'))
+                                    <a href="{{ route('dashboard.pelunasan.index', ['search' => $inv->invoice_number]) }}" class="btn btn-sm btn-success py-0 px-2 small">
+                                        <i class="bi bi-cash-coin me-1"></i> Proses Pelunasan
+                                    </a>
+                                @endif
                                 <a href="{{ route('dashboard.invoices.show', $inv->id) }}" class="btn btn-sm btn-outline-teal py-0 px-2 small">
                                     <i class="bi bi-receipt me-1"></i> Buka Tagihan
                                 </a>

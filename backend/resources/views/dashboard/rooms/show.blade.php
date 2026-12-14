@@ -186,6 +186,26 @@
                                         </td>
                                     </tr>
                                     <tr>
+                                        <td class="text-muted py-2">Harga Sewa 3 Bulanan</td>
+                                        <td class="py-2">
+                                            @if(($room->roomType?->base_price_quarterly ?? 0) > 0)
+                                                Rp {{ number_format((float) $room->roomType->base_price_quarterly, 0, ',', '.') }}
+                                            @else
+                                                <span class="text-muted">-</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted py-2">Harga Sewa 6 Bulanan</td>
+                                        <td class="py-2">
+                                            @if(($room->roomType?->base_price_semiannual ?? 0) > 0)
+                                                Rp {{ number_format((float) $room->roomType->base_price_semiannual, 0, ',', '.') }}
+                                            @else
+                                                <span class="text-muted">-</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                    <tr>
                                         <td class="text-muted py-2">Harga Sewa Harian</td>
                                         <td class="py-2">
                                             @if($room->effective_daily_price > 0)

@@ -20,6 +20,7 @@
                 <option value="partially_paid" {{ request('status') === 'partially_paid' ? 'selected' : '' }}>Dibayar Sebagian (Cicil)</option>
                 <option value="paid" {{ request('status') === 'paid' ? 'selected' : '' }}>Lunas (Paid)</option>
                 <option value="overdue" {{ request('status') === 'overdue' ? 'selected' : '' }}>Jatuh Tempo (Overdue)</option>
+                <option value="cancelled" {{ request('status') === 'cancelled' ? 'selected' : '' }}>Dibatalkan (Cancelled)</option>
             </select>
         </div>
         <div class="col-md-6">
@@ -54,7 +55,11 @@
             </thead>
             <tbody>
                 @forelse($invoices as $inv)
-                <tr>
+                @php
+                    $bookingCancelled = $inv->booking && in_array($inv->booking->status->value, ['cancelled', 'rejected']);
+                    $isCancelled = $inv->status->value === 'cancelled' || $bookingCancelled;
+                @endphp
+                <tr class="{{ $isCancelled ? 'opacity-75' : '' }}">
                     <td>
                         <strong class="text-dark">{{ $inv->invoice_number }}</strong>
                         <div class="small text-muted">{{ $inv->booking->booking_code ?? '-' }}</div>
@@ -75,17 +80,25 @@
                         <span class="text-success fw-semibold">Rp {{ number_format($inv->paid_amount, 0, ',', '.') }}</span>
                     </td>
                     <td>
-                        <strong class="{{ $inv->remaining_balance > 0 ? 'text-danger' : 'text-muted' }}">
-                            Rp {{ number_format($inv->remaining_balance, 0, ',', '.') }}
-                        </strong>
+                        @if($isCancelled)
+                            <span class="text-muted text-decoration-line-through">
+                                Rp {{ number_format($inv->remaining_balance, 0, ',', '.') }}
+                            </span>
+                        @else
+                            <strong class="{{ $inv->remaining_balance > 0 ? 'text-danger' : 'text-muted' }}">
+                                Rp {{ number_format($inv->remaining_balance, 0, ',', '.') }}
+                            </strong>
+                        @endif
                     </td>
                     <td>
-                        <span class="small {{ $inv->due_date && $inv->due_date->isPast() && !$inv->isPaid() ? 'text-danger fw-bold' : 'text-muted' }}">
+                        <span class="small {{ $inv->due_date && $inv->due_date->isPast() && !$inv->isPaid() && !$isCancelled ? 'text-danger fw-bold' : 'text-muted' }}">
                             {{ $inv->due_date ? $inv->due_date->format('d/m/Y') : '-' }}
                         </span>
                     </td>
                     <td>
-                        @if($inv->status->value === 'paid')
+                        @if($isCancelled)
+                            <span class="badge text-bg-secondary"><i class="bi bi-x-circle me-1"></i> Dibatalkan</span>
+                        @elseif($inv->status->value === 'paid')
                             <span class="badge badge-status-paid"><i class="bi bi-check-circle"></i> Lunas</span>
                         @elseif($inv->status->value === 'partially_paid')
                             <span class="badge badge-status-partially_paid"><i class="bi bi-pie-chart"></i> Sebagian</span>

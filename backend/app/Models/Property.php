@@ -89,6 +89,11 @@ class Property extends Model
         return $this->hasMany(Room::class);
     }
 
+    public function assets(): HasMany
+    {
+        return $this->hasMany(Asset::class);
+    }
+
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);

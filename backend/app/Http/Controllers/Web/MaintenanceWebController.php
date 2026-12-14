@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\Asset;
 use App\Models\Booking;
 use App\Models\MaintenanceRequest;
 use App\Models\Property;
@@ -53,8 +54,10 @@ class MaintenanceWebController extends Controller
     {
         $user = $request->user();
 
+        $assetRelation = ['assets' => fn ($q) => $q->where('lifecycle_status', '!=', 'disposed')->orderBy('name')];
+
         if ($user->isSuperAdmin()) {
-            $properties = Property::with('rooms')->active()->get();
+            $properties = Property::with(array_merge(['rooms'], $assetRelation))->active()->get();
         } elseif ($user->isTenant()) {
             $bookingRooms = Booking::where('user_id', $user->id)
                 ->whereIn('status', ['confirmed', 'active', 'checked_in'])
@@ -63,14 +66,18 @@ class MaintenanceWebController extends Controller
             $propertyIds = $bookingRooms->pluck('property_id')->unique();
             $roomIds = $bookingRooms->pluck('room_id')->filter();
             $properties = Property::whereIn('id', $propertyIds)
-                ->with(['rooms' => fn ($q) => $q->whereIn('id', $roomIds)])
+                ->with(array_merge(['rooms' => fn ($q) => $q->whereIn('id', $roomIds)], $assetRelation))
                 ->active()
                 ->get();
         } else {
-            $properties = $user->properties()->with('rooms')->active()->get();
+            $properties = $user->properties()->with(array_merge(['rooms'], $assetRelation))->active()->get();
         }
 
-        return view('dashboard.maintenance.create', compact('properties'));
+        $preselectedAsset = $request->filled('asset_id')
+            ? Asset::find((int) $request->query('asset_id'))
+            : null;
+
+        return view('dashboard.maintenance.create', compact('properties', 'preselectedAsset'));
     }
 
     public function store(Request $request)
@@ -80,6 +87,7 @@ class MaintenanceWebController extends Controller
         $request->validate([
             'property_id' => 'required|exists:properties,id',
             'room_id' => 'nullable|exists:rooms,id',
+            'asset_id' => 'nullable|exists:assets,id',
             'title' => 'required|string|max:200',
             'description' => 'required|string',
             'category' => 'nullable|in:electricity,water,plumbing,ac,furniture,door_lock,internet,cleanliness,other',
@@ -110,6 +118,7 @@ class MaintenanceWebController extends Controller
             'property.users',
             'room.roomType',
             'roomAsset',
+            'asset.room',
             'complaint',
             'reporter',
             'assignee',
@@ -126,7 +135,13 @@ class MaintenanceWebController extends Controller
             $availableStaff = $maintenance->property->users;
         }
 
-        return view('dashboard.maintenance.show', compact('maintenance', 'availableStaff'));
+        $propertyAssets = Asset::where('property_id', $maintenance->property_id)
+            ->where('lifecycle_status', '!=', 'disposed')
+            ->with('room:id,room_number')
+            ->orderBy('name')
+            ->get();
+
+        return view('dashboard.maintenance.show', compact('maintenance', 'availableStaff', 'propertyAssets'));
     }
 
     public function triage(Request $request, int $id)
@@ -139,6 +154,7 @@ class MaintenanceWebController extends Controller
             'category' => 'nullable|in:electricity,water,plumbing,ac,furniture,door_lock,internet,cleanliness,other',
             'priority' => 'nullable|in:low,normal,high,urgent',
             'scheduled_date' => 'nullable|date',
+            'asset_id' => 'nullable|exists:assets,id',
             'notes' => 'nullable|string|max:500',
         ]);
 
@@ -195,20 +211,74 @@ class MaintenanceWebController extends Controller
         $maintenance = MaintenanceRequest::findOrFail($id);
         $this->authorizeMaintenanceAccess($user, $maintenance);
 
+        $stripDots = static function ($val): float {
+            if ($val === null || $val === '') {
+                return 0.0;
+            }
+            $clean = preg_replace('/[^\d]/', '', (string) $val);
+            return $clean === '' ? 0.0 : (float) $clean;
+        };
+
+        $laborCost = $stripDots($request->input('labor_cost', 0));
+        $materialCost = $stripDots($request->input('material_cost', 0));
+
+        $rawParts = $request->input('parts', []);
+        $structuredParts = [];
+        $partsTotal = 0.0;
+
+        if (is_array($rawParts)) {
+            foreach ($rawParts as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $name = trim((string) ($row['name'] ?? ''));
+                $qty = (int) $stripDots($row['qty'] ?? 0);
+                $unitPrice = $stripDots($row['unit_price'] ?? 0);
+
+                if ($name === '' && $qty <= 0 && $unitPrice <= 0) {
+                    continue;
+                }
+
+                $qty = max(1, $qty);
+                $subtotal = round($qty * $unitPrice, 2);
+                $partsTotal += $subtotal;
+
+                $structuredParts[] = [
+                    'name' => $name !== '' ? $name : 'Suku Cadang',
+                    'qty' => $qty,
+                    'unit_price' => $unitPrice,
+                    'subtotal' => $subtotal,
+                ];
+            }
+        }
+
+        if ($materialCost <= 0 && $partsTotal > 0) {
+            $materialCost = $partsTotal;
+        }
+
+        $request->merge([
+            'labor_cost' => $laborCost,
+            'material_cost' => $materialCost,
+        ]);
+
         $request->validate([
             'action_taken' => 'required|string',
             'diagnosis_notes' => 'nullable|string',
-            'spare_parts' => 'nullable|string',
             'labor_cost' => 'nullable|numeric|min:0',
             'material_cost' => 'nullable|numeric|min:0',
             'photos_after' => 'nullable|array',
             'photos_after.*' => 'image|mimes:jpeg,png,jpg,webp|max:5120',
         ]);
 
+        $payload = $request->all();
+        if (!empty($structuredParts)) {
+            $payload['spare_parts'] = $structuredParts;
+        }
+
         try {
             $this->maintenanceService->submitForVerification(
                 $maintenance,
-                $request->all(),
+                $payload,
                 $request->file('photos_after'),
                 $user
             );

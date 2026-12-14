@@ -136,6 +136,12 @@ class PublicWebController extends Controller
             'guest_phone' => ['required', 'string', 'max:25'],
             'guest_id_card' => ['nullable', 'string', 'max:50'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'dp_option' => ['nullable', 'in:none,dp,full'],
+            'down_payment_amount' => ['nullable', 'numeric', 'min:0'],
+            'dp_payment_method' => ['nullable', 'in:manual_transfer,qris,cash'],
+            'dp_sender_name' => ['nullable', 'string', 'max:150'],
+            'dp_sender_bank' => ['nullable', 'string', 'max:100'],
+            'dp_proof_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'agree_terms' => ['accepted'],
         ]);
 
@@ -146,6 +152,19 @@ class PublicWebController extends Controller
 
         if (!$approvedRoomExists) {
             return back()->with('error', 'Kamar atau properti ini belum mendapatkan izin tayang di Marketplace.')->withInput();
+        }
+
+        $dpOption = $validated['dp_option'] ?? 'none';
+        if ($dpOption === 'dp' && (float) ($validated['down_payment_amount'] ?? 0) > 0) {
+            $validated['dp_paid_now'] = (float) $validated['down_payment_amount'];
+            $validated['dp_auto_verify'] = false; // menunggu verifikasi kasir/pengelola
+        } elseif ($dpOption === 'full') {
+            $validated['dp_paid_now'] = 999999999;
+            $validated['dp_auto_verify'] = false;
+        }
+
+        if ($request->hasFile('dp_proof_photo')) {
+            $validated['dp_proof_photo'] = $request->file('dp_proof_photo')->store('payment_proofs', 'local');
         }
 
         try {

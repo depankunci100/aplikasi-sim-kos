@@ -364,7 +364,14 @@
 
                 <!-- 4. TAB RIWAYAT PEMELIHARAAN -->
                 <div class="tab-pane fade" id="tab-maintenance" role="tabpanel">
-                    <h6 class="fw-bold text-dark mb-3">Kartu Pemeliharaan & Tiket Perbaikan</h6>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h6 class="fw-bold text-dark mb-0">Kartu Pemeliharaan & Tiket Perbaikan</h6>
+                        @if(!in_array($asset->lifecycle_status, ['disposed', 'written_off']))
+                            <a href="{{ route('dashboard.maintenance.create', ['asset_id' => $asset->id]) }}" class="btn btn-sm btn-primary-teal rounded-3">
+                                <i class="bi bi-plus-circle me-1"></i> Ajukan Perbaikan Aset Ini
+                            </a>
+                        @endif
+                    </div>
                     @if($asset->maintenanceRequests->count() > 0)
                         <div class="table-responsive">
                             <table class="table table-sm table-hover align-middle small">
