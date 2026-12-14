@@ -138,7 +138,7 @@ class BookingController extends ApiController
             return $this->errorResponse('Pemesanan tidak ditemukan atau Anda tidak memiliki hak akses.', 404);
         }
 
-        if (!$user->canManageFinances() && !$user->isSuperAdmin() && !in_array($user->role, ['manager', 'owner', 'receptionist'])) {
+        if (!$user->hasRole('master_admin', 'owner', 'manager', 'receptionist')) {
             return $this->errorResponse('Hanya staf/manajemen berwenang yang dapat mengonfirmasi pemesanan.', 403);
         }
 
@@ -159,7 +159,7 @@ class BookingController extends ApiController
             return $this->errorResponse('Pemesanan tidak ditemukan atau Anda tidak memiliki hak akses.', 404);
         }
 
-        if (!$user->canManageFinances() && !$user->isSuperAdmin() && !in_array($user->role, ['manager', 'owner', 'receptionist'])) {
+        if (!$user->hasRole('master_admin', 'owner', 'manager', 'receptionist')) {
             return $this->errorResponse('Hanya staf/manajemen berwenang yang dapat menolak pemesanan.', 403);
         }
 

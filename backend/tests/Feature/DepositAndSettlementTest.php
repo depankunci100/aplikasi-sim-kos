@@ -409,6 +409,7 @@ class DepositAndSettlementTest extends TestCase
             'invoice_id' => $invoice->id,
             'user_id' => $this->tenantA->id,
             'amount' => 1000000.00,
+            'total_amount' => 1000000.00,
             'payment_method' => 'bank_transfer',
             'status' => 'pending',
         ]);
@@ -770,6 +771,7 @@ class DepositAndSettlementTest extends TestCase
             'invoice_id' => $invoice->id,
             'user_id' => $this->tenantA->id,
             'amount' => 1000000.00,
+            'total_amount' => 1000000.00,
             'payment_method' => 'bank_transfer',
             'status' => 'pending',
         ]);

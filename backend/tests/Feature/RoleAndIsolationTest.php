@@ -108,6 +108,8 @@ class RoleAndIsolationTest extends TestCase
         ]);
 
         // Booking pertama berhasil
+        $start1 = now()->addDay()->toDateString();
+        $end1 = now()->addDays(30)->toDateString();
         $payload1 = [
             'room_id' => $room->id,
             'rental_type' => 'monthly',
