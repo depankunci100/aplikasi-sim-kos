@@ -19,7 +19,15 @@ class UtilityReading extends Model
         'room_id',
         'booking_id',
         'invoice_id',
+        'expense_id',
         'utility_type',
+        'is_prepaid_token',
+        'token_amount',
+        'admin_fee',
+        'kwh_added',
+        'remaining_kwh',
+        'token_code',
+        'token_payer',
         'previous_meter',
         'current_meter',
         'usage',
@@ -41,6 +49,11 @@ class UtilityReading extends Model
     protected $casts = [
         'utility_type' => UtilityType::class,
         'status' => UtilityReadingStatus::class,
+        'is_prepaid_token' => 'boolean',
+        'token_amount' => 'decimal:2',
+        'admin_fee' => 'decimal:2',
+        'kwh_added' => 'decimal:2',
+        'remaining_kwh' => 'decimal:2',
         'previous_meter' => 'decimal:2',
         'current_meter' => 'decimal:2',
         'usage' => 'decimal:2',
@@ -78,6 +91,11 @@ class UtilityReading extends Model
         return $this->belongsTo(Invoice::class);
     }
 
+    public function expense(): BelongsTo
+    {
+        return $this->belongsTo(Expense::class);
+    }
+
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');
@@ -111,5 +129,15 @@ class UtilityReading extends Model
     public function isRejected(): bool
     {
         return $this->status === UtilityReadingStatus::REJECTED;
+    }
+
+    public function tokenPayerLabel(): string
+    {
+        return match ($this->token_payer) {
+            'tenant_billed' => 'Dibeli Pengelola (Tagih Penyewa)',
+            'owner_operational' => 'Ditanggung Kos / Operasional',
+            'tenant_self' => 'Diisi Mandiri Penyewa',
+            default => '-',
+        };
     }
 }

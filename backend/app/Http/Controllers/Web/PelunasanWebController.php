@@ -126,7 +126,7 @@ class PelunasanWebController extends Controller
 
                 $isFullSettlement = $payAmount >= $remaining;
 
-                Payment::create([
+                $payment = Payment::create([
                     'payment_code' => 'PAY-' . date('Ymd') . '-' . strtoupper(Str::random(6)),
                     'invoice_id' => $invoice->id,
                     'user_id' => $invoice->user_id ?? $user->id,
@@ -142,6 +142,9 @@ class PelunasanWebController extends Controller
 
                 $invoice->syncPaidAmountAndStatus();
                 $invoice->refresh();
+
+                // Posting otomatis ke Jurnal Akuntansi (Jurnal Umum, Laba Rugi, Neraca)
+                app(\App\Services\Accounting\JournalPostingService::class)->postPaymentJournal($payment, $user);
 
                 return $invoice;
             });

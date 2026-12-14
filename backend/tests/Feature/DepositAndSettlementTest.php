@@ -398,6 +398,8 @@ class DepositAndSettlementTest extends TestCase
             'tenant_id' => $this->tenantA->id,
             'type' => 'deposit',
             'amount' => 1000000.00,
+            'subtotal' => 1000000.00,
+            'total_amount' => 1000000.00,
             'due_date' => now()->addDays(2),
             'status' => InvoiceStatus::UNPAID,
         ]);
@@ -546,7 +548,7 @@ class DepositAndSettlementTest extends TestCase
 
         // Staff B belongs only to Property B, trying to access Property A deposit
         $response = $this->actingAs($this->staffB)
-            ->get("/dashboard/deposits/{$ledgerA->id}");
+            ->get(route('dashboard.deposits.show', $ledgerA->id));
 
         $response->assertStatus(403);
     }
@@ -589,7 +591,7 @@ class DepositAndSettlementTest extends TestCase
         $res1->assertSee($this->bookingA->booking_code);
 
         // Deposit show
-        $res2 = $this->actingAs($this->managerA)->get("/dashboard/deposits/{$ledger->id}");
+        $res2 = $this->actingAs($this->managerA)->get(route('dashboard.deposits.show', $ledger->id));
         $res2->assertStatus(200);
         $res2->assertSee('Rekonsiliasi Saldo Uang Jaminan');
         $res2->assertSee('Rp 1.000.000');
@@ -757,6 +759,8 @@ class DepositAndSettlementTest extends TestCase
             'tenant_id' => $this->tenantA->id,
             'type' => 'deposit',
             'amount' => 1000000.00,
+            'subtotal' => 1000000.00,
+            'total_amount' => 1000000.00,
             'due_date' => now()->addDays(2),
             'status' => InvoiceStatus::UNPAID,
         ]);

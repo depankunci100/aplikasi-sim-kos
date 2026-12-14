@@ -415,7 +415,7 @@ class RoomInspectionTest extends TestCase
 
         // 3. Detail page
         $this->actingAs($this->staff)
-            ->get("/dashboard/inspections/{$inspection->id}")
+            ->get(route('dashboard.inspections.show', $inspection->id))
             ->assertStatus(200)
             ->assertSee('INSP-WEB-001');
 
@@ -721,7 +721,7 @@ class RoomInspectionTest extends TestCase
 
         // Staf Surabaya mengakses inspeksi Malang di web dashboard -> 403
         $this->actingAs($staffB)
-            ->get("/dashboard/inspections/{$inspection->id}/compare")
+            ->get(route('dashboard.inspections.compare', $inspection->id))
             ->assertStatus(403);
     }
 }

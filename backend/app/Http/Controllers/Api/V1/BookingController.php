@@ -29,7 +29,7 @@ class BookingController extends ApiController
             $query->where('user_id', $user->id);
         } elseif (!$user->isSuperAdmin()) {
             // Multi-tenant isolation: Staf dan Owner hanya melihat properti yang ditugaskan kepada mereka
-            $propertyIds = DB::table('property_users')->where('user_id', $user->id)->pluck('property_id');
+            $propertyIds = $user->accessiblePropertyIds();
             $query->whereIn('property_id', $propertyIds);
         }
 
@@ -117,7 +117,7 @@ class BookingController extends ApiController
         if ($user->isTenant()) {
             $query->where('user_id', $user->id);
         } elseif (!$user->isSuperAdmin()) {
-            $propertyIds = DB::table('property_users')->where('user_id', $user->id)->pluck('property_id');
+            $propertyIds = $user->accessiblePropertyIds();
             $query->whereIn('property_id', $propertyIds);
         }
 
@@ -209,7 +209,7 @@ class BookingController extends ApiController
             return $this->errorResponse('Pemesanan tidak ditemukan atau Anda tidak memiliki hak akses.', 404);
         }
 
-        if (!$user->canManageFinances() && !$user->isSuperAdmin() && !in_array($user->role, ['manager', 'owner', 'receptionist', 'staff'])) {
+        if (!$user->hasRole('master_admin', 'super_admin', 'owner', 'manager', 'receptionist', 'staff')) {
             return $this->errorResponse('Hanya staf/manajemen yang dapat memproses check-in.', 403);
         }
 
@@ -262,7 +262,7 @@ class BookingController extends ApiController
         if ($user->isTenant()) {
             $query->where('user_id', $user->id);
         } elseif (!$user->isSuperAdmin()) {
-            $propertyIds = DB::table('property_users')->where('user_id', $user->id)->pluck('property_id');
+            $propertyIds = $user->accessiblePropertyIds();
             $query->whereIn('property_id', $propertyIds);
         }
 

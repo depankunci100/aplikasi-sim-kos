@@ -85,7 +85,7 @@ class FinancialReportService
             $invType = $p->invoice?->invoice_type ?? 'room_rental';
             if ($invType === 'utility') {
                 $utilityCash += (float) $p->amount;
-            } elseif ($invType === 'room_rental') {
+            } elseif (in_array($invType, ['room_rental', 'rent', 'booking'], true)) {
                 $rentalCash += (float) $p->amount;
             } else {
                 $otherCash += (float) $p->amount;

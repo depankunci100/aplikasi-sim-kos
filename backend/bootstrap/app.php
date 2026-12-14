@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureRole::class,
             'saas.feature' => \App\Http\Middleware\EnsureSaasFeature::class,
+            'menu.access' => \App\Http\Middleware\CheckOwnerRoleMenu::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

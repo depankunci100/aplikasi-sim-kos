@@ -28,11 +28,24 @@ class PasswordRecoveryService
      */
     public function initiateTenantPasswordReset(int $tenantId, User $actor, ?Request $request = null): array
     {
-        if (!$actor->hasRole('super_admin', 'owner', 'manager')) {
+        if (!$actor->hasRole('master_admin', 'super_admin', 'owner', 'manager')) {
             throw new DomainException('Hanya pengelola atau pemilik yang berwenang menginisiasi reset password penyewa.');
         }
 
         $tenant = User::where('role', 'tenant')->findOrFail($tenantId);
+
+        // Isolasi Multi-Tenant: Owner/Manager hanya boleh mereset password penyewa pada properti yang dikelolanya
+        if (!$actor->isSuperAdmin()) {
+            $actorPropertyIds = $actor->accessiblePropertyIds();
+
+            $belongsToActorProperty = \App\Models\Booking::where('user_id', $tenant->id)
+                ->whereIn('property_id', $actorPropertyIds)
+                ->exists();
+
+            if (!$belongsToActorProperty) {
+                throw new DomainException('Anda tidak memiliki akses untuk mereset password penyewa yang tidak terdaftar pada properti Anda.');
+            }
+        }
 
         // Batasi frekuensi inisiasi reset (rate limiting)
         $recentAttempts = PasswordResetLog::where('user_id', $tenant->id)

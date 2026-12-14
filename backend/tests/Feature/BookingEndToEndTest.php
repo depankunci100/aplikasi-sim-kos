@@ -480,8 +480,12 @@ class BookingEndToEndTest extends TestCase
             'guest_phone' => '0812334458',
         ]);
 
-        // Booking harus CONFIRMED terlebih dahulu
+        // Booking harus CONFIRMED dan tagihan lunas terlebih dahulu sebelum Check-In
         $service->confirmBooking($booking, $this->staffA);
+        $booking->invoices()->update([
+            'paid_amount' => $booking->total_amount,
+            'status' => 'paid',
+        ]);
 
         $response = $this->actingAs($this->staffA, 'sanctum')
             ->postJson("/api/v1/bookings/{$booking->id}/check-in");
@@ -612,7 +616,7 @@ class BookingEndToEndTest extends TestCase
         $this->get('/catalog')->assertStatus(200);
 
         // 2. Detail kamar publik
-        $this->get("/rooms/{$this->roomA1->id}")->assertStatus(200);
+        $this->get('/rooms/' . \App\Support\OpaqueId::encode($this->roomA1->id))->assertStatus(200);
 
         // 3. Dashboard booking index (Authenticated Staf)
         $this->actingAs($this->staffA)
@@ -628,8 +632,8 @@ class BookingEndToEndTest extends TestCase
             'guest_email' => 'webguest@test.com',
             'guest_phone' => '081234567890',
             'rental_type' => 'monthly',
-            'start_date' => '2026-11-01',
-            'end_date' => '2026-12-01',
+            'start_date' => now()->addDay()->toDateString(),
+            'end_date' => now()->addMonth()->toDateString(),
         ]);
 
         // 5. Test Public Tracking page (renders invoice badgeClass without error)
@@ -640,7 +644,7 @@ class BookingEndToEndTest extends TestCase
 
         // 6. Test Dashboard Booking Show page (renders invoice badgeClass without error)
         $this->actingAs($this->staffA)
-            ->get("/dashboard/bookings/{$booking->id}")
+            ->get(route('dashboard.bookings.show', $booking->id))
             ->assertStatus(200)
             ->assertSee($booking->booking_code);
 
@@ -652,8 +656,8 @@ class BookingEndToEndTest extends TestCase
             'guest_email' => 'drawer@test.com',
             'guest_phone' => '08987654321',
             'rental_type' => 'monthly',
-            'start_date' => '2026-12-05',
-            'end_date' => '2027-01-05',
+            'start_date' => now()->addMonths(2)->toDateString(),
+            'end_date' => now()->addMonths(3)->toDateString(),
         ]);
         $postResponse->assertSessionHasNoErrors();
         $postResponse->assertStatus(302);

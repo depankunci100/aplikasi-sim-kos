@@ -406,7 +406,7 @@ class CheckOutHotfixTest extends TestCase
         ]);
 
         // Staf A mencoba akses settlement properti B via Web
-        $resWeb = $this->actingAs($this->staffA)->get("/dashboard/deposits/settlements/{$settlementB->id}");
+        $resWeb = $this->actingAs($this->staffA)->get(route('dashboard.deposits.settlements.show', $settlementB->id));
         $resWeb->assertStatus(403);
 
         // Staf A mencoba akses via API
@@ -542,13 +542,13 @@ class CheckOutHotfixTest extends TestCase
         ]);
 
         // 3. GET /dashboard/deposits/settlements/{id} harus me-resolve settlementShow (200 OK)
-        $resShow = $this->actingAs($this->managerA)->get("/dashboard/deposits/settlements/{$settlement->id}");
+        $resShow = $this->actingAs($this->managerA)->get(route('dashboard.deposits.settlements.show', $settlement->id));
         $resShow->assertStatus(200);
         $resShow->assertSee($settlement->settlement_code);
 
         // 4. GET /dashboard/deposits/{id} tetap me-resolve deposit ledger show (200 OK)
         $ledger = $this->bookingA->depositLedger;
-        $resDeposit = $this->actingAs($this->managerA)->get("/dashboard/deposits/{$ledger->id}");
+        $resDeposit = $this->actingAs($this->managerA)->get(route('dashboard.deposits.show', $ledger->id));
         $resDeposit->assertStatus(200);
         $resDeposit->assertSee($ledger->deposit_code);
     }

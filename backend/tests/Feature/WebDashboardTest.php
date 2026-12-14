@@ -177,7 +177,7 @@ class WebDashboardTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->receptionist)
-            ->post("/dashboard/payments/{$payment->id}/verify", [
+            ->post(route('dashboard.payments.verify', $payment->id), [
                 'notes' => 'Disetujui dari web dashboard',
             ]);
 
@@ -218,7 +218,7 @@ class WebDashboardTest extends TestCase
 
         // Staff mencoba verifikasi (harus 403 Forbidden)
         $response = $this->actingAs($this->staff)
-            ->post("/dashboard/payments/{$payment->id}/verify");
+            ->post(route('dashboard.payments.verify', $payment->id));
 
         $response->assertStatus(403);
     }

@@ -8,11 +8,11 @@ use App\Models\Booking;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\User;
-use App\Services\Payment\Providers\ManualTransferProvider;
 use DomainException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class PaymentService
@@ -70,13 +70,19 @@ class PaymentService
         }
 
         $providerName = $payload['payment_provider'] ?? 'manual_transfer';
-        $provider = new Providers\ManualTransferProvider($providerName);
 
-        $paymentPayload = array_merge($payload, [
+        return Payment::create([
+            'payment_code' => 'PAY-' . date('Ymd') . '-' . strtoupper(Str::random(6)),
+            'invoice_id' => $invoice->id,
+            'user_id' => $user->id,
+            'payment_method' => $payload['payment_method'] ?? 'manual_transfer',
+            'payment_provider' => $providerName,
+            'amount' => $amount,
+            'sender_name' => $payload['sender_name'] ?? null,
+            'sender_bank' => $payload['sender_bank'] ?? null,
             'proof_photo' => $proofPath,
+            'status' => 'pending',
         ]);
-
-        return $provider->processPayment($invoice, $user, $amount, $paymentPayload);
     }
 
     /**
@@ -102,6 +108,26 @@ class PaymentService
 
             // Otorisasi hak akses properti petugas verifikator
             $this->validateVerifierAuthorization($invoice, $verifier);
+
+            // Cegah double-payment / kelebihan bayar saat 2 bukti pending diverifikasi berurutan
+            if ($invoice->isPaid()) {
+                throw new DomainException("Tagihan {$invoice->invoice_number} sudah berstatus lunas dan tidak dapat memverifikasi pembayaran tambahan.");
+            }
+
+            if ($invoice->status === InvoiceStatus::CANCELLED) {
+                throw new DomainException("Tagihan {$invoice->invoice_number} telah dibatalkan.");
+            }
+
+            $remaining = round((float) $invoice->remaining_balance, 2);
+            if (round((float) $lockedPayment->amount, 2) > $remaining) {
+                throw new DomainException(
+                    sprintf(
+                        'Nominal pembayaran (Rp %s) melebihi sisa tagihan saat ini (Rp %s).',
+                        number_format((float) $lockedPayment->amount, 0, ',', '.'),
+                        number_format($remaining, 0, ',', '.')
+                    )
+                );
+            }
 
             // Update status pembayaran
             $lockedPayment->status = 'verified';

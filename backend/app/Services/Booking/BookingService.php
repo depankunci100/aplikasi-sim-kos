@@ -273,7 +273,7 @@ class BookingService
                 $dpPaidNow = min($dpPaidNow, (float) $invoice->total_amount);
                 $isAutoVerified = (bool) ($payload['dp_auto_verify'] ?? false) && $actor !== null && !$actor->isTenant();
 
-                Payment::create([
+                $dpPayment = Payment::create([
                     'payment_code' => 'PAY-' . date('Ymd') . '-' . strtoupper(Str::random(6)),
                     'invoice_id' => $invoice->id,
                     'user_id' => $userId ?? $actor?->id,
@@ -291,6 +291,7 @@ class BookingService
 
                 if ($isAutoVerified) {
                     $invoice->syncPaidAmountAndStatus();
+                    app(\App\Services\Accounting\JournalPostingService::class)->postPaymentJournal($dpPayment, $actor);
                 }
             }
 

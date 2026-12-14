@@ -15,6 +15,7 @@ class UtilityTariff extends Model
     protected $fillable = [
         'property_id',
         'utility_type',
+        'billing_scheme',
         'rate_per_unit',
         'unit',
         'effective_from',
@@ -55,10 +56,22 @@ class UtilityTariff extends Model
 
     public function scopeForDate(Builder $query, string|\DateTimeInterface $date): Builder
     {
-        return $query->where('effective_from', '<=', $date)
-            ->where(function (Builder $sub) use ($date) {
+        $dateStr = is_string($date) ? substr($date, 0, 10) : $date->format('Y-m-d');
+
+        return $query->whereDate('effective_from', '<=', $dateStr)
+            ->where(function (Builder $sub) use ($dateStr) {
                 $sub->whereNull('effective_to')
-                    ->orWhere('effective_to', '>=', $date);
+                    ->orWhereDate('effective_to', '>=', $dateStr);
             });
+    }
+
+    public function isPrepaid(): bool
+    {
+        return ($this->billing_scheme ?? 'postpaid') === 'prepaid';
+    }
+
+    public function billingSchemeLabel(): string
+    {
+        return $this->isPrepaid() ? 'Prabayar (Token PLN)' : 'Pascabayar (Meteran)';
     }
 }

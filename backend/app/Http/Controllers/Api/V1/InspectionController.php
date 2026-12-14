@@ -28,7 +28,7 @@ class InspectionController extends ApiController
         if ($user->isTenant()) {
             $query->where('tenant_id', $user->id);
         } elseif (!$user->isSuperAdmin()) {
-            $propertyIds = DB::table('property_users')->where('user_id', $user->id)->pluck('property_id');
+            $propertyIds = $user->accessiblePropertyIds();
             $query->whereIn('property_id', $propertyIds);
         }
 

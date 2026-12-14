@@ -28,7 +28,7 @@ class PaymentController extends ApiController
         if ($user->isTenant()) {
             $query->where('user_id', $user->id);
         } elseif (!$user->isSuperAdmin()) {
-            $propertyIds = DB::table('property_users')->where('user_id', $user->id)->pluck('property_id');
+            $propertyIds = $user->accessiblePropertyIds();
             $query->whereHas('invoice', function ($inv) use ($propertyIds) {
                 $inv->whereIn('property_id', $propertyIds)
                     ->orWhereHas('booking', fn ($b) => $b->whereIn('property_id', $propertyIds));

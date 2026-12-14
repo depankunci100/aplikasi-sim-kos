@@ -41,28 +41,26 @@ class SidebarLayoutTest extends TestCase
 
         $this->assertStringContainsString('id="sidebarMenu"', $content);
         $this->assertStringContainsString('id="sidebarToggleBtn"', $content);
-        $this->assertStringContainsString('SIM KOS', $content);
-        $this->assertStringContainsString('& Guesthouse', $content);
+        $this->assertStringContainsString('SewaHunian', $content);
 
         // Extract sidebar content only
         $start = strpos($content, 'id="sidebarMenu"');
         $end = strpos($content, '</aside>', $start);
         $sidebar = substr($content, $start, $end - $start);
 
-        // Menu groups check inside sidebar
-        $this->assertStringContainsString('Dashboard & Analitik', $sidebar);
+        // Menu groups check inside sidebar (SewaHunian regrouped layout)
         $this->assertStringContainsString('Dashboard Utama', $sidebar);
-        $this->assertStringContainsString('Dashboard Keuangan', $sidebar);
+        $this->assertStringContainsString('Master Data', $sidebar);
+        $this->assertStringContainsString('Master Meter Listrik/Air', $sidebar);
         $this->assertStringContainsString('Operasional Sewa', $sidebar);
         $this->assertStringContainsString('Tagihan (Invoice)', $sidebar);
         $this->assertStringContainsString(route('dashboard.payments.index'), $sidebar);
-        $this->assertStringContainsString('Utilitas & Meteran', $sidebar);
-        $this->assertStringContainsString('Master Meter Listrik/Air', $sidebar);
-        $this->assertStringContainsString('Fasilitas & Layanan', $sidebar);
+        $this->assertStringContainsString('Operasional Aset', $sidebar);
         $this->assertStringContainsString('Perbaikan (Maintenance)', $sidebar);
         $this->assertStringContainsString('Keluhan Penghuni', $sidebar);
         $this->assertStringContainsString('Kebersihan (Housekeeping)', $sidebar);
-        $this->assertStringContainsString('Finansial & Laporan', $sidebar);
+        $this->assertStringContainsString('Keuangan & Laporan', $sidebar);
+        $this->assertStringContainsString('Dashboard Keuangan', $sidebar);
         $this->assertStringContainsString('Pengeluaran Operasional', $sidebar);
         $this->assertStringContainsString('Laporan Pendapatan', $sidebar);
         $this->assertStringContainsString('Laporan Arus Kas', $sidebar);
@@ -118,7 +116,7 @@ class SidebarLayoutTest extends TestCase
         // When visiting expenses index
         $resExpenses = $this->actingAs($admin)->get(route('dashboard.expenses.index'));
         $resExpenses->assertStatus(200);
-        $resExpenses->assertSee('sidebar-link active" href="' . route('dashboard.expenses.index') . '"', false);
+        $resExpenses->assertSee('sidebar-sublink active" href="' . route('dashboard.expenses.index') . '"', false);
 
         // When visiting reports cash-flow
         $resCashFlow = $this->actingAs($admin)->get(route('dashboard.reports.cash-flow'));

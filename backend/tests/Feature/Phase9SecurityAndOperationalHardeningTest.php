@@ -163,7 +163,7 @@ class Phase9SecurityAndOperationalHardeningTest extends TestCase
 
         // Staff B tries to view receipt via Web -> 403
         $this->actingAs($this->staffB)
-            ->get("/dashboard/expenses/{$expense->id}/receipt")
+            ->get(route('dashboard.expenses.receipt', $expense->id))
             ->assertStatus(403);
 
         // Staff A (Property A) views receipt via API -> 200 with private cache control
@@ -175,7 +175,7 @@ class Phase9SecurityAndOperationalHardeningTest extends TestCase
 
         // Staff A views receipt via Web -> 200 with private cache control
         $webResp = $this->actingAs($this->staffA)
-            ->get("/dashboard/expenses/{$expense->id}/receipt");
+            ->get(route('dashboard.expenses.receipt', $expense->id));
         $webResp->assertStatus(200);
         $this->assertStringContainsString('private', (string) $webResp->headers->get('Cache-Control'));
         $this->assertStringContainsString('no-cache', (string) $webResp->headers->get('Cache-Control'));

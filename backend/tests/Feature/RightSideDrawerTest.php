@@ -157,19 +157,17 @@ class RightSideDrawerTest extends TestCase
 
     public function test_operational_modules_render_drawers(): void
     {
-        // 1. Tariffs
+        // 1. Tariffs (Centered Modal)
         $respTariff = $this->actingAs($this->owner)->get(route('dashboard.utilities.tariffs.index'));
         $respTariff->assertStatus(200);
-        $this->assertStringContainsString('data-bs-target="#createTariffDrawer"', $respTariff->getContent());
-        $this->assertStringContainsString('id="createTariffDrawer"', $respTariff->getContent());
-        $this->assertStringContainsString('offcanvas offcanvas-end drawer-md', $respTariff->getContent());
+        $this->assertStringContainsString('data-bs-target="#createTariffModal"', $respTariff->getContent());
+        $this->assertStringContainsString('id="createTariffModal"', $respTariff->getContent());
 
-        // 2. Meters
+        // 2. Meters (Centered Modal)
         $respMeter = $this->actingAs($this->owner)->get(route('dashboard.utilities.meters.index'));
         $respMeter->assertStatus(200);
-        $this->assertStringContainsString('data-bs-target="#createMeterDrawer"', $respMeter->getContent());
-        $this->assertStringContainsString('id="createMeterDrawer"', $respMeter->getContent());
-        $this->assertStringContainsString('offcanvas offcanvas-end drawer-md', $respMeter->getContent());
+        $this->assertStringContainsString('data-bs-target="#createMeterModal"', $respMeter->getContent());
+        $this->assertStringContainsString('id="createMeterModal"', $respMeter->getContent());
 
         // 3. Maintenance
         $respMaint = $this->actingAs($this->owner)->get(route('dashboard.maintenance.index'));

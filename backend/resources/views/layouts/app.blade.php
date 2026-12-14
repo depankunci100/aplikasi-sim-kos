@@ -109,7 +109,7 @@
                 <span>Dashboard Utama</span>
             </a>
 
-            @if($authUser->hasRole('master_admin', 'owner', 'manager', 'receptionist', 'staff') && !$authUser->isMasterAdmin())
+            @if($authUser->canAccessMenu('subscription') && !$authUser->isMasterAdmin())
             <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.subscription.*') ? 'active' : '' }}" href="{{ route('dashboard.subscription.index') }}">
                 <i class="bi bi-stars sk-nav-icon"></i>
                 <span>Langganan SaaS</span>
@@ -121,8 +121,15 @@
             </a>
             @endif
 
-            <!-- 2. MASTER DATA (Gabungan Master Properti, Gedung, Kamar, Aset, Meter, Tarif, Kategori) -->
-            @if($authUser->hasRole('master_admin', 'owner', 'manager', 'receptionist', 'staff'))
+            @if($authUser->isOwner() || $authUser->isMasterAdmin())
+            <a class="sk-nav-link sidebar-link {{ request()->routeIs('dashboard.roles.*') ? 'active' : '' }}" href="{{ route('dashboard.roles.index') }}">
+                <i class="bi bi-shield-lock sk-nav-icon"></i>
+                <span>Pengaturan Role & Akses</span>
+            </a>
+            @endif
+
+            <!-- 2. MASTER DATA -->
+            @if($authUser->canAccessAnyMenu(['properties', 'buildings', 'room_types', 'rooms', 'assets', 'utility_meters', 'utility_tariffs', 'expense_categories']))
             @php
                 $isMasterActive = request()->routeIs(
                     'dashboard.properties.*',
@@ -142,23 +149,28 @@
             </a>
             <div class="collapse {{ $isMasterActive ? 'show' : '' }}" id="submenuMaster">
                 <ul class="sk-submenu">
-                    @if($authUser->hasRole('master_admin', 'owner', 'manager'))
+                    @if($authUser->canAccessMenu('properties'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.properties.*') ? 'active' : '' }}" href="{{ route('dashboard.properties.index') }}">
                             Master Properti
                         </a>
                     </li>
                     @endif
+                    @if($authUser->canAccessMenu('buildings'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.buildings.*') ? 'active' : '' }}" href="{{ route('dashboard.buildings.index') }}">
                             Master Gedung
                         </a>
                     </li>
+                    @endif
+                    @if($authUser->canAccessMenu('room_types'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.room-types.*') ? 'active' : '' }}" href="{{ route('dashboard.room-types.index') }}">
                             Master Tipe Kamar
                         </a>
                     </li>
+                    @endif
+                    @if($authUser->canAccessMenu('rooms'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink d-flex align-items-center justify-content-between {{ request()->routeIs('dashboard.rooms.*') ? 'active' : '' }}" href="{{ route('dashboard.rooms.index') }}">
                             <span>Master Kamar</span>
@@ -167,31 +179,41 @@
                             @endif
                         </a>
                     </li>
+                    @endif
+                    @if($authUser->canAccessMenu('assets'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.assets.*') ? 'active' : '' }}" href="{{ route('dashboard.assets.index') }}">
                             Master Aset & Inventaris
                         </a>
                     </li>
+                    @endif
+                    @if($authUser->canAccessMenu('utility_meters'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.utilities.meters.*') ? 'active' : '' }}" href="{{ route('dashboard.utilities.meters.index') }}">
                             Master Meter Listrik/Air
                         </a>
                     </li>
+                    @endif
+                    @if($authUser->canAccessMenu('utility_tariffs'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.utilities.tariffs.*') ? 'active' : '' }}" href="{{ route('dashboard.utilities.tariffs.index') }}">
                             Pengaturan Tarif Utilitas
                         </a>
                     </li>
+                    @endif
+                    @if($authUser->canAccessMenu('expense_categories'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.expenses.categories') ? 'active' : '' }}" href="{{ route('dashboard.expenses.categories') }}">
                             Kategori Pengeluaran
                         </a>
                     </li>
+                    @endif
                 </ul>
             </div>
             @endif
 
-            <!-- 3. OPERASIONAL SEWA (Booking, Invoice, Pelunasan, Verifikasi, Deposit, Check-Out, Pengumuman) -->
+            <!-- 3. OPERASIONAL SEWA -->
+            @if($authUser->canAccessAnyMenu(['bookings', 'invoices', 'pelunasan', 'payments', 'deposits', 'settlements', 'announcements']))
             @php
                 $isOperasionalSewaActive = request()->routeIs(
                     'dashboard.bookings.*',
@@ -209,47 +231,61 @@
             </a>
             <div class="collapse {{ $isOperasionalSewaActive ? 'show' : '' }}" id="submenuOperasionalSewa">
                 <ul class="sk-submenu">
+                    @if($authUser->canAccessMenu('bookings'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.bookings.*') ? 'active' : '' }}" href="{{ route('dashboard.bookings.index') }}">
                             Pemesanan (Booking)
                         </a>
                     </li>
+                    @endif
+                    @if($authUser->canAccessMenu('invoices'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.invoices.*') ? 'active' : '' }}" href="{{ route('dashboard.invoices.index') }}">
                             Tagihan (Invoice)
                         </a>
                     </li>
-                    @if($authUser->hasRole('master_admin', 'owner', 'manager', 'receptionist'))
+                    @endif
+                    @if($authUser->canAccessMenu('pelunasan'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.pelunasan.*') ? 'active' : '' }}" href="{{ route('dashboard.pelunasan.index') }}">
                             Pelunasan DP
                         </a>
                     </li>
+                    @endif
+                    @if($authUser->canAccessMenu('payments'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.payments.*') ? 'active' : '' }}" href="{{ route('dashboard.payments.index') }}">
                             Verifikasi Pembayaran
                         </a>
                     </li>
                     @endif
+                    @if($authUser->canAccessMenu('deposits'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.deposits.index', 'dashboard.deposits.show') ? 'active' : '' }}" href="{{ route('dashboard.deposits.index') }}">
                             Uang Jaminan (Deposit)
                         </a>
                     </li>
+                    @endif
+                    @if($authUser->canAccessMenu('settlements'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.deposits.settlements.*') ? 'active' : '' }}" href="{{ route('dashboard.deposits.settlements.index') }}">
                             Penyelesaian Check-Out
                         </a>
                     </li>
+                    @endif
+                    @if($authUser->canAccessMenu('announcements'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.announcements.*') ? 'active' : '' }}" href="{{ route('dashboard.announcements.index') }}">
                             Papan Pengumuman
                         </a>
                     </li>
+                    @endif
                 </ul>
             </div>
+            @endif
 
-            <!-- 4. OPERASIONAL ASET (Pencatatan Meter, Inspeksi, Perbaikan, Keluhan, Kebersihan) -->
+            <!-- 4. OPERASIONAL ASET -->
+            @if($authUser->canAccessAnyMenu(['utility_readings', 'inspections', 'maintenance', 'complaints', 'housekeeping']))
             @php
                 $isOperasionalAsetActive = request()->routeIs(
                     'dashboard.utilities.readings.*',
@@ -266,38 +302,47 @@
             </a>
             <div class="collapse {{ $isOperasionalAsetActive ? 'show' : '' }}" id="submenuOperasionalAset">
                 <ul class="sk-submenu">
-                    @if($authUser->hasRole('master_admin', 'owner', 'manager', 'receptionist', 'staff'))
+                    @if($authUser->canAccessMenu('utility_readings'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.utilities.readings.*') ? 'active' : '' }}" href="{{ route('dashboard.utilities.readings.index') }}">
                             Pencatatan Meter & Review
                         </a>
                     </li>
+                    @endif
+                    @if($authUser->canAccessMenu('inspections'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.inspections.*') ? 'active' : '' }}" href="{{ route('dashboard.inspections.index') }}">
                             Inspeksi Kamar
                         </a>
                     </li>
                     @endif
+                    @if($authUser->canAccessMenu('maintenance'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.maintenance.*') ? 'active' : '' }}" href="{{ route('dashboard.maintenance.index') }}">
                             Perbaikan (Maintenance)
                         </a>
                     </li>
+                    @endif
+                    @if($authUser->canAccessMenu('complaints'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.complaints.*') ? 'active' : '' }}" href="{{ route('dashboard.complaints.index') }}">
                             Keluhan Penghuni
                         </a>
                     </li>
+                    @endif
+                    @if($authUser->canAccessMenu('housekeeping'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.housekeeping.*') ? 'active' : '' }}" href="{{ route('dashboard.housekeeping.index') }}">
                             Kebersihan (Housekeeping)
                         </a>
                     </li>
+                    @endif
                 </ul>
             </div>
+            @endif
 
-            <!-- 4. KEUANGAN & LAPORAN (Gabungan Dashboard Keuangan, Pengeluaran, Laporan Finansial & Akuntansi) -->
-            @if(!$authUser->isTenant())
+            <!-- 5. KEUANGAN & LAPORAN -->
+            @if($authUser->canAccessAnyMenu(['finance', 'expenses', 'reports', 'accounting']))
             @php
                 $isKeuanganActive = request()->routeIs(
                     'dashboard.finance.*',
@@ -319,17 +364,22 @@
             </a>
             <div class="collapse {{ $isKeuanganActive ? 'show' : '' }}" id="submenuKeuangan">
                 <ul class="sk-submenu">
+                    @if($authUser->canAccessMenu('finance'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink d-flex align-items-center justify-content-between {{ !$hasFinanceAccess ? 'sk-nav-locked' : '' }} {{ request()->routeIs('dashboard.finance.*') ? 'active' : '' }}" href="{{ route('dashboard.finance.index') }}">
                             <span>Dashboard Keuangan</span>
                             @if(!$hasFinanceAccess)<i class="bi bi-lock-fill small text-muted"></i>@endif
                         </a>
                     </li>
+                    @endif
+                    @if($authUser->canAccessMenu('expenses'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.expenses.index', 'dashboard.expenses.create', 'dashboard.expenses.show', 'dashboard.expenses.edit') ? 'active' : '' }}" href="{{ route('dashboard.expenses.index') }}">
                             Pengeluaran Operasional
                         </a>
                     </li>
+                    @endif
+                    @if($authUser->canAccessMenu('reports'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.reports.income') ? 'active' : '' }}" href="{{ route('dashboard.reports.income') }}">
                             Laporan Pendapatan
@@ -355,7 +405,8 @@
                             Ringkasan Hasil Usaha
                         </a>
                     </li>
-                    @if($authUser->hasRole('master_admin', 'owner', 'manager', 'receptionist'))
+                    @endif
+                    @if($authUser->canAccessMenu('accounting'))
                     <li>
                         <a class="sk-submenu-link sidebar-sublink {{ request()->routeIs('dashboard.accounting.coa') ? 'active' : '' }}" href="{{ route('dashboard.accounting.coa') }}">
                             Bagan Akun (COA)

@@ -76,7 +76,7 @@ class UtilityService
         if ($user->isTenant()) {
             // Penyewa hanya melihat meter kamar miliknya yang aktif/disewa
             $activeRoomIds = Booking::where('user_id', $user->id)
-                ->whereIn('status', ['confirmed', 'checked_in'])
+                ->whereIn('status', ['confirmed', 'active'])
                 ->pluck('room_id')
                 ->filter();
 
@@ -100,8 +100,16 @@ class UtilityService
             $query->where('utility_type', $filters['utility_type']);
         }
 
+        if (!empty($filters['billing_scheme'])) {
+            $query->where('billing_scheme', $filters['billing_scheme']);
+        }
+
         if (!empty($filters['meter_type'])) {
             $query->where('meter_type', $filters['meter_type']);
+        }
+
+        if (!empty($filters['billing_scheme'])) {
+            $query->where('billing_scheme', $filters['billing_scheme']);
         }
 
         if (isset($filters['is_active']) && $filters['is_active'] !== '') {
@@ -150,17 +158,23 @@ class UtilityService
 
         $initialReading = number_format((float) ($data['initial_reading'] ?? 0.00), 2, '.', '');
         $unit = $data['unit'] ?? ($data['utility_type'] === 'electricity' ? 'kWh' : 'm3');
+        $billingScheme = ($data['utility_type'] === 'electricity' && ($data['billing_scheme'] ?? 'postpaid') === 'prepaid')
+            ? 'prepaid'
+            : 'postpaid';
+        $meterType = $data['meter_type'] ?? ($room ? 'individual' : 'shared');
 
-        return DB::transaction(function () use ($data, $property, $room, $initialReading, $unit) {
+        return DB::transaction(function () use ($data, $property, $room, $initialReading, $unit, $billingScheme, $meterType) {
             return UtilityMeter::create([
                 'property_id' => $property->id,
                 'room_id' => $room?->id,
                 'utility_type' => $data['utility_type'],
                 'meter_number' => $data['meter_number'],
-                'meter_type' => $data['meter_type'] ?? ($room ? 'individual' : 'shared'),
+                'meter_type' => $meterType,
+                'billing_scheme' => $billingScheme,
+                'power_capacity' => $data['power_capacity'] ?? null,
                 'unit' => $unit,
                 'initial_reading' => $initialReading,
-                'current_reading' => $initialReading, // Baseline awal sama dengan initial reading
+                'current_reading' => $initialReading, // Baseline awal sama dengan initial reading (atau sisa kWh awal untuk token)
                 'max_reading' => !empty($data['max_reading']) ? number_format((float) $data['max_reading'], 2, '.', '') : null,
                 'installed_at' => $data['installed_at'] ?? now()->toDateString(),
                 'is_active' => $data['is_active'] ?? true,
@@ -191,6 +205,18 @@ class UtilityService
 
         if (isset($data['unit'])) {
             $meter->unit = $data['unit'];
+        }
+
+        if (isset($data['meter_type']) && in_array($data['meter_type'], ['individual', 'shared', 'operational'], true)) {
+            $meter->meter_type = $data['meter_type'];
+        }
+
+        if (isset($data['billing_scheme']) && in_array($data['billing_scheme'], ['postpaid', 'prepaid'], true)) {
+            $meter->billing_scheme = $meter->utility_type === UtilityType::ELECTRICITY ? $data['billing_scheme'] : 'postpaid';
+        }
+
+        if (array_key_exists('power_capacity', $data)) {
+            $meter->power_capacity = $data['power_capacity'] ?: null;
         }
 
         if (isset($data['max_reading'])) {
@@ -241,6 +267,10 @@ class UtilityService
             $query->where('utility_type', $filters['utility_type']);
         }
 
+        if (!empty($filters['billing_scheme'])) {
+            $query->where('billing_scheme', $filters['billing_scheme']);
+        }
+
         if (isset($filters['is_active']) && $filters['is_active'] !== '') {
             $query->where('is_active', filter_var($filters['is_active'], FILTER_VALIDATE_BOOLEAN));
         }
@@ -265,11 +295,15 @@ class UtilityService
         }
 
         $unit = $data['unit'] ?? ($data['utility_type'] === 'electricity' ? 'kWh' : 'm3');
+        $billingScheme = ($data['utility_type'] === 'electricity' && ($data['billing_scheme'] ?? 'postpaid') === 'prepaid')
+            ? 'prepaid'
+            : 'postpaid';
 
-        return DB::transaction(function () use ($data, $actor, $rateDecimal, $unit) {
+        return DB::transaction(function () use ($data, $actor, $rateDecimal, $unit, $billingScheme) {
             return UtilityTariff::create([
                 'property_id' => $data['property_id'],
                 'utility_type' => $data['utility_type'],
+                'billing_scheme' => $billingScheme,
                 'rate_per_unit' => $rateDecimal,
                 'unit' => $unit,
                 'effective_from' => $data['effective_from'],
@@ -283,17 +317,27 @@ class UtilityService
     }
 
     /**
-     * Dapatkan tarif yang berlaku untuk tanggal dan jenis utilitas tertentu
+     * Dapatkan tarif yang berlaku untuk tanggal, jenis utilitas, dan skema (postpaid/prepaid) tertentu
      */
-    public function getEffectiveTariff(int $propertyId, UtilityType|string $utilityType, string|\DateTimeInterface $date): ?UtilityTariff
-    {
+    public function getEffectiveTariff(
+        int $propertyId,
+        UtilityType|string $utilityType,
+        string|\DateTimeInterface $date,
+        ?string $billingScheme = null
+    ): ?UtilityTariff {
         $typeString = $utilityType instanceof UtilityType ? $utilityType->value : $utilityType;
         $dateString = is_string($date) ? $date : $date->format('Y-m-d');
 
-        return UtilityTariff::where('property_id', $propertyId)
+        $query = UtilityTariff::where('property_id', $propertyId)
             ->where('utility_type', $typeString)
             ->active()
-            ->forDate($dateString)
+            ->forDate($dateString);
+
+        if ($billingScheme !== null && $typeString === 'electricity') {
+            $query->where('billing_scheme', $billingScheme);
+        }
+
+        return $query
             ->orderByDesc('effective_from')
             ->orderByDesc('id')
             ->first();
@@ -344,6 +388,10 @@ class UtilityService
             $query->where('utility_type', $filters['utility_type']);
         }
 
+        if (!empty($filters['billing_scheme'])) {
+            $query->where('billing_scheme', $filters['billing_scheme']);
+        }
+
         if (!empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }
@@ -368,77 +416,111 @@ class UtilityService
         $this->authorizePropertyAccess($actor, $meter->property_id);
 
         $readingDate = $data['reading_date'] ?? now()->toDateString();
-        $currentMeter = round((float) $data['current_meter'], 2);
+        $isPrepaidToken = $meter->isPrepaid() || !empty($data['is_prepaid_token']);
 
-        // Validasi urutan kronologis: tidak boleh mencatat sebelum pembacaan yang sudah disetujui
-        $newerApprovedReading = UtilityReading::where('meter_id', $meter->id)
-            ->where('status', UtilityReadingStatus::APPROVED)
-            ->where('reading_date', '>', $readingDate)
-            ->exists();
+        $tokenAmount = null;
+        $adminFee = 0.00;
+        $kwhAdded = null;
+        $remainingKwh = null;
+        $tokenCode = null;
+        $tokenPayer = null;
 
-        if ($newerApprovedReading) {
-            throw new DomainException("Sudah ada pembacaan yang disetujui setelah tanggal {$readingDate}. Tanggal pembacaan harus berurutan secara kronologis.");
-        }
+        if ($isPrepaidToken) {
+            $tokenAmount = round((float) ($data['token_amount'] ?? 0), 2);
+            $adminFee = round((float) ($data['admin_fee'] ?? 0), 2);
+            $kwhAdded = isset($data['kwh_added']) && $data['kwh_added'] !== '' && $data['kwh_added'] !== null
+                ? round((float) $data['kwh_added'], 2)
+                : 0.00;
+            // Fallback otomatis: hitung kWh dari Master Tarif Listrik Prabayar (Token) jika user tidak mengisi manual
+            if ($kwhAdded <= 0 && $tokenAmount > 0) {
+                $elecTariff = $this->getEffectiveTariff($meter->property_id, UtilityType::ELECTRICITY, $readingDate, 'prepaid');
+                if ($elecTariff && (float) $elecTariff->rate_per_unit > 0) {
+                    $kwhAdded = round($tokenAmount / (float) $elecTariff->rate_per_unit, 2);
+                }
+            }
+            $remainingKwh = isset($data['remaining_kwh']) && $data['remaining_kwh'] !== '' && $data['remaining_kwh'] !== null
+                ? round((float) $data['remaining_kwh'], 2)
+                : round((float) ($data['current_meter'] ?? $meter->current_reading), 2);
+            $tokenCode = !empty($data['token_code']) ? trim((string) $data['token_code']) : null;
+            $tokenPayer = $data['token_payer'] ?? ($meter->isOperational() ? 'owner_operational' : 'tenant_billed');
 
-        // Validasi duplikasi tanggal pembacaan yang sudah disetujui
-        $sameDateApproved = UtilityReading::where('meter_id', $meter->id)
-            ->where('status', UtilityReadingStatus::APPROVED)
-            ->where('reading_date', $readingDate)
-            ->exists();
+            $previousMeter = (float) $meter->current_reading;
+            $currentMeter = $remainingKwh;
+            $usage = $kwhAdded;
+            $totalCost = round($tokenAmount + $adminFee, 2);
+            $ratePerUnit = ($kwhAdded > 0 && $totalCost > 0) ? round($totalCost / $kwhAdded, 2) : 0.00;
+        } else {
+            $currentMeter = round((float) $data['current_meter'], 2);
 
-        if ($sameDateApproved) {
-            throw new DomainException("Sudah ada pembacaan yang disetujui pada tanggal {$readingDate} untuk meter ini.");
-        }
-
-        // Validasi periode tumpang tindih jika periode disediakan
-        if (!empty($data['period_start']) && !empty($data['period_end'])) {
-            $overlapExists = UtilityReading::where('meter_id', $meter->id)
+            // Validasi urutan kronologis: tidak boleh mencatat sebelum pembacaan yang sudah disetujui
+            $newerApprovedReading = UtilityReading::where('meter_id', $meter->id)
                 ->where('status', UtilityReadingStatus::APPROVED)
-                ->whereNotNull('period_start')
-                ->whereNotNull('period_end')
-                ->where(function ($q) use ($data) {
-                    $q->whereBetween('period_start', [$data['period_start'], $data['period_end']])
-                      ->orWhereBetween('period_end', [$data['period_start'], $data['period_end']])
-                      ->orWhere(function ($sub) use ($data) {
-                          $sub->where('period_start', '<=', $data['period_start'])
-                              ->where('period_end', '>=', $data['period_end']);
-                      });
-                })
+                ->where('reading_date', '>', $readingDate)
                 ->exists();
 
-            if ($overlapExists) {
-                throw new DomainException('Terdapat periode pembacaan yang tumpang tindih dengan pembacaan yang sudah disetujui untuk meter ini.');
+            if ($newerApprovedReading) {
+                throw new DomainException("Sudah ada pembacaan yang disetujui setelah tanggal {$readingDate}. Tanggal pembacaan harus berurutan secara kronologis.");
             }
-        }
 
-        // Ambil pembacaan terakhir yang disetujui sebelum atau pada tanggal ini
-        $lastApprovedReading = UtilityReading::where('meter_id', $meter->id)
-            ->where('status', UtilityReadingStatus::APPROVED)
-            ->where('reading_date', '<=', $readingDate)
-            ->orderByDesc('reading_date')
-            ->orderByDesc('id')
-            ->first();
+            // Validasi duplikasi tanggal pembacaan yang sudah disetujui
+            $sameDateApproved = UtilityReading::where('meter_id', $meter->id)
+                ->where('status', UtilityReadingStatus::APPROVED)
+                ->where('reading_date', $readingDate)
+                ->exists();
 
-        // 1. Tentukan Pembacaan Sebelumnya:
-        // Jika belum ada pembacaan sebelumnya yang disetujui, gunakan baseline awal meter fisik
-        if ($lastApprovedReading) {
-            $previousMeter = (float) $lastApprovedReading->current_meter;
-        } else {
-            $previousMeter = (float) $meter->initial_reading;
-        }
+            if ($sameDateApproved) {
+                throw new DomainException("Sudah ada pembacaan yang disetujui pada tanggal {$readingDate} untuk meter ini.");
+            }
 
-        // 2. Validasi Pembacaan: Tidak boleh lebih kecil dari sebelumnya tanpa koreksi resmi / rollover
-        if ($currentMeter < $previousMeter) {
-            throw new DomainException(
-                "Nilai pembacaan saat ini ({$currentMeter}) tidak boleh lebih kecil dari pembacaan sebelumnya ({$previousMeter}). " .
-                "Jika meter fisik mengalami penggantian atau rollover, lakukan koreksi resmi berizin."
-            );
-        }
+            // Validasi periode tumpang tindih jika periode disediakan
+            if (!empty($data['period_start']) && !empty($data['period_end'])) {
+                $overlapExists = UtilityReading::where('meter_id', $meter->id)
+                    ->where('status', UtilityReadingStatus::APPROVED)
+                    ->whereNotNull('period_start')
+                    ->whereNotNull('period_end')
+                    ->where(function ($q) use ($data) {
+                        $q->whereBetween('period_start', [$data['period_start'], $data['period_end']])
+                          ->orWhereBetween('period_end', [$data['period_start'], $data['period_end']])
+                          ->orWhere(function ($sub) use ($data) {
+                              $sub->where('period_start', '<=', $data['period_start'])
+                                  ->where('period_end', '>=', $data['period_end']);
+                          });
+                    })
+                    ->exists();
 
-        // 3. Hitung Pemakaian Bersih
-        $usage = round($currentMeter - $previousMeter, 2);
-        if ($usage < 0) {
-            throw new DomainException('Nilai pemakaian utilitas tidak boleh bernilai negatif.');
+                if ($overlapExists) {
+                    throw new DomainException('Terdapat periode pembacaan yang tumpang tindih dengan pembacaan yang sudah disetujui untuk meter ini.');
+                }
+            }
+
+            // Ambil pembacaan terakhir yang disetujui sebelum atau pada tanggal ini
+            $lastApprovedReading = UtilityReading::where('meter_id', $meter->id)
+                ->where('status', UtilityReadingStatus::APPROVED)
+                ->where('reading_date', '<=', $readingDate)
+                ->orderByDesc('reading_date')
+                ->orderByDesc('id')
+                ->first();
+
+            // 1. Tentukan Pembacaan Sebelumnya:
+            if ($lastApprovedReading) {
+                $previousMeter = (float) $lastApprovedReading->current_meter;
+            } else {
+                $previousMeter = (float) $meter->initial_reading;
+            }
+
+            // 2. Validasi Pembacaan: Tidak boleh lebih kecil dari sebelumnya tanpa koreksi resmi / rollover
+            if ($currentMeter < $previousMeter) {
+                throw new DomainException(
+                    "Nilai pembacaan saat ini ({$currentMeter}) tidak boleh lebih kecil dari pembacaan sebelumnya ({$previousMeter}). " .
+                    "Jika meter fisik mengalami penggantian atau rollover, lakukan koreksi resmi berizin."
+                );
+            }
+
+            // 3. Hitung Pemakaian Bersih
+            $usage = round($currentMeter - $previousMeter, 2);
+            if ($usage < 0) {
+                throw new DomainException('Nilai pemakaian utilitas tidak boleh bernilai negatif.');
+            }
         }
 
         // 4. Hubungkan Kamar dan Booking Terkait dengan Validasi Konsistensi
@@ -466,7 +548,7 @@ class UtilityService
         } elseif ($roomId) {
             // Cari booking aktif pada tanggal pembacaan
             $activeBooking = Booking::where('room_id', $roomId)
-                ->whereIn('status', ['confirmed', 'checked_in'])
+                ->whereIn('status', ['confirmed', 'active'])
                 ->where('start_date', '<=', $readingDate)
                 ->where('end_date', '>=', $readingDate)
                 ->first();
@@ -474,10 +556,12 @@ class UtilityService
             $bookingId = $activeBooking?->id;
         }
 
-        // 5. Snapshot Tarif yang Berlaku pada Tanggal Pembacaan
-        $tariff = $this->getEffectiveTariff($meter->property_id, $meter->utility_type, $readingDate);
-        $ratePerUnit = $tariff ? (float) $tariff->rate_per_unit : 0.00;
-        $totalCost = round($usage * $ratePerUnit, 2);
+        // 5. Snapshot Tarif yang Berlaku pada Tanggal Pembacaan (hanya untuk pascabayar)
+        if (!$isPrepaidToken) {
+            $tariff = $this->getEffectiveTariff($meter->property_id, $meter->utility_type, $readingDate, 'postpaid');
+            $ratePerUnit = $tariff ? (float) $tariff->rate_per_unit : 0.00;
+            $totalCost = round($usage * $ratePerUnit, 2);
+        }
 
         // 6. Upload Foto Bukti ke Storage Privat Lokal
         $proofPhotoPath = null;
@@ -505,6 +589,13 @@ class UtilityService
             $meter,
             $roomId,
             $bookingId,
+            $isPrepaidToken,
+            $tokenAmount,
+            $adminFee,
+            $kwhAdded,
+            $remainingKwh,
+            $tokenCode,
+            $tokenPayer,
             $previousMeter,
             $currentMeter,
             $usage,
@@ -522,6 +613,13 @@ class UtilityService
                 'room_id' => $roomId,
                 'booking_id' => $bookingId,
                 'utility_type' => $meter->utility_type,
+                'is_prepaid_token' => $isPrepaidToken,
+                'token_amount' => $isPrepaidToken ? number_format($tokenAmount, 2, '.', '') : null,
+                'admin_fee' => $isPrepaidToken ? number_format($adminFee, 2, '.', '') : 0,
+                'kwh_added' => $isPrepaidToken ? number_format($kwhAdded, 2, '.', '') : null,
+                'remaining_kwh' => $isPrepaidToken ? number_format($remainingKwh, 2, '.', '') : null,
+                'token_code' => $tokenCode,
+                'token_payer' => $tokenPayer,
                 'previous_meter' => number_format($previousMeter, 2, '.', ''),
                 'current_meter' => number_format($currentMeter, 2, '.', ''),
                 'usage' => number_format($usage, 2, '.', ''),
@@ -558,10 +656,112 @@ class UtilityService
             // Update meter current reading jika status disetujui
             if ($initialStatus === UtilityReadingStatus::APPROVED->value) {
                 $meter->update(['current_reading' => number_format($currentMeter, 2, '.', '')]);
+                $this->syncOperationalUtilityExpense($reading, $actor);
             }
 
             return $reading;
         });
+    }
+
+    /**
+     * Otomatis catat biaya utilitas (Token PLN / Listrik / Air) yang ditanggung kos/operasional
+     * ke Pengeluaran Operasional (Expense + ExpensePayment + Jurnal Akuntansi) secara idempoten.
+     */
+    protected function syncOperationalUtilityExpense(UtilityReading $reading, User $actor): ?\App\Models\Expense
+    {
+        if ($reading->expense_id !== null || (float) $reading->total_cost <= 0) {
+            return null;
+        }
+
+        $reading->loadMissing('meter');
+        $meter = $reading->meter;
+
+        $isOperationalExpense = ($reading->is_prepaid_token && $reading->token_payer === 'owner_operational')
+            || (!$reading->is_prepaid_token && $meter && ($meter->isOperational() || ($meter->isShared() && !$reading->room_id)));
+
+        if (!$isOperationalExpense) {
+            return null;
+        }
+
+        // Pastikan kategori 'Listrik & Air' (electricity_water) tersedia
+        $expenseService = app(\App\Services\Finance\ExpenseService::class);
+        $expenseService->seedDefaultCategoriesIfEmpty($reading->property_id);
+
+        $category = \App\Models\ExpenseCategory::where('code', 'electricity_water')
+            ->where(function ($q) use ($reading) {
+                $q->where('property_id', $reading->property_id)->orWhereNull('property_id');
+            })
+            ->orderByRaw('property_id IS NULL')
+            ->first();
+
+        if (!$category) {
+            $category = \App\Models\ExpenseCategory::create([
+                'property_id' => $reading->property_id,
+                'code' => 'electricity_water',
+                'name' => 'Listrik & Air',
+                'description' => 'Biaya utilitas PLN dan PDAM operasional',
+                'is_active' => true,
+            ]);
+        }
+
+        $amount = round((float) $reading->total_cost, 2);
+        $meterNo = $meter?->meter_number ?? '-';
+        $title = $reading->is_prepaid_token
+            ? "Isi Token PLN Operasional ({$meterNo})"
+            : "Biaya {$reading->utility_type->label()} Operasional ({$meterNo})";
+
+        $descParts = [];
+        if ($reading->is_prepaid_token) {
+            if ((float) $reading->kwh_added > 0) {
+                $descParts[] = '+' . number_format((float) $reading->kwh_added, 2) . ' kWh';
+            }
+            if ($reading->token_code) {
+                $descParts[] = 'Kode: ' . $reading->token_code;
+            }
+        } else {
+            $descParts[] = 'Pemakaian ' . number_format((float) $reading->usage, 2) . ' ' . ($meter?->unit ?? '');
+        }
+        if ($reading->notes) {
+            $descParts[] = $reading->notes;
+        }
+
+        $expense = \App\Models\Expense::create([
+            'expense_number' => 'EXP-UTL-' . date('Ymd') . '-' . strtoupper(Str::random(5)),
+            'property_id' => $reading->property_id,
+            'expense_category_id' => $category->id,
+            'user_id' => $actor->id,
+            'title' => $title,
+            'description' => implode(' • ', $descParts) ?: 'Pencatatan utilitas operasional otomatis',
+            'amount' => $amount,
+            'paid_amount' => $amount,
+            'expense_date' => $reading->reading_date->format('Y-m-d'),
+            'payment_method' => 'cash',
+            'vendor_name' => $reading->utility_type->value === 'water' ? 'PDAM / Air' : 'PLN',
+            'reference_number' => $reading->token_code ?: $meterNo,
+            'approval_status' => \App\Enums\ExpenseApprovalStatus::APPROVED,
+            'payment_status' => \App\Enums\ExpensePaymentStatus::PAID,
+            'approved_by' => $actor->id,
+            'approved_at' => now(),
+            'paid_by' => $actor->id,
+            'paid_at' => now(),
+        ]);
+
+        $expensePayment = \App\Models\ExpensePayment::create([
+            'expense_id' => $expense->id,
+            'payment_number' => 'EXPPAY-' . date('Ymd') . '-' . strtoupper(Str::random(6)),
+            'amount' => $amount,
+            'payment_date' => $reading->reading_date->format('Y-m-d'),
+            'payment_method' => 'cash',
+            'recorded_by' => $actor->id,
+            'notes' => 'Pembayaran otomatis dari pencatatan utilitas #' . $reading->id,
+        ]);
+
+        $reading->update(['expense_id' => $expense->id]);
+
+        // Posting otomatis ke Jurnal Akuntansi
+        app(\App\Services\Accounting\JournalPostingService::class)->postExpensePaymentJournal($expensePayment, $actor);
+
+        return $expense;
     }
 
     /**
@@ -601,6 +801,7 @@ class UtilityService
                 $reading->meter->update([
                     'current_reading' => $reading->current_meter,
                 ]);
+                $this->syncOperationalUtilityExpense($reading, $actor);
             }
 
             UtilityReadingLog::create([
@@ -685,8 +886,84 @@ class UtilityService
         });
     }
 
-    // ==========================================
-    // 4. SIKLUS & INTEGRASI TAGIHAN KE INVOICE EXISTING
+    /**
+     * Koreksi data pencatatan Token PLN (Prabayar) dengan audit trail
+     */
+    public function correctTokenReading(UtilityReading $reading, array $data, string $reason, User $actor): UtilityReading
+    {
+        if ($actor->isTenant() || $actor->isStaff() || $actor->isCashier()) {
+            throw new DomainException('Hanya Pemilik atau Manajer yang berwenang melakukan koreksi pencatatan token.');
+        }
+
+        $this->authorizePropertyAccess($actor, $reading->property_id);
+
+        if ($reading->is_billed || $reading->invoice_id !== null) {
+            throw new DomainException('Transaksi token yang sudah ditagihkan ke invoice tidak boleh dikoreksi langsung.');
+        }
+
+        if (empty(trim($reason))) {
+            throw new DomainException('Alasan koreksi wajib diisi.');
+        }
+
+        $tokenAmount = round((float) ($data['token_amount'] ?? $reading->token_amount ?? 0), 2);
+        $adminFee = round((float) ($data['admin_fee'] ?? $reading->admin_fee ?? 0), 2);
+        $kwhAdded = isset($data['kwh_added']) && $data['kwh_added'] !== '' ? round((float) $data['kwh_added'], 2) : (float) ($reading->kwh_added ?? 0);
+        $remainingKwh = isset($data['remaining_kwh']) && $data['remaining_kwh'] !== '' ? round((float) $data['remaining_kwh'], 2) : (float) ($reading->remaining_kwh ?? $reading->current_meter ?? 0);
+        $tokenCode = array_key_exists('token_code', $data) ? (trim((string) $data['token_code']) ?: null) : $reading->token_code;
+        $tokenPayer = $data['token_payer'] ?? $reading->token_payer ?? 'tenant_billed';
+        $totalCost = round($tokenAmount + $adminFee, 2);
+        $ratePerUnit = ($kwhAdded > 0 && $totalCost > 0) ? round($totalCost / $kwhAdded, 2) : 0.00;
+
+        return DB::transaction(function () use ($reading, $tokenAmount, $adminFee, $kwhAdded, $remainingKwh, $tokenCode, $tokenPayer, $totalCost, $ratePerUnit, $reason, $actor) {
+            $oldData = [
+                'token_amount' => (float) $reading->token_amount,
+                'admin_fee' => (float) $reading->admin_fee,
+                'kwh_added' => (float) $reading->kwh_added,
+                'remaining_kwh' => (float) $reading->remaining_kwh,
+                'token_code' => $reading->token_code,
+                'token_payer' => $reading->token_payer,
+                'total_cost' => (float) $reading->total_cost,
+            ];
+
+            $reading->update([
+                'token_amount' => number_format($tokenAmount, 2, '.', ''),
+                'admin_fee' => number_format($adminFee, 2, '.', ''),
+                'kwh_added' => number_format($kwhAdded, 2, '.', ''),
+                'remaining_kwh' => number_format($remainingKwh, 2, '.', ''),
+                'token_code' => $tokenCode,
+                'token_payer' => $tokenPayer,
+                'current_meter' => number_format($remainingKwh, 2, '.', ''),
+                'usage' => number_format($kwhAdded, 2, '.', ''),
+                'rate_per_unit' => number_format($ratePerUnit, 2, '.', ''),
+                'total_cost' => number_format($totalCost, 2, '.', ''),
+            ]);
+
+            if ($reading->status === UtilityReadingStatus::APPROVED && $reading->meter) {
+                $reading->meter->update([
+                    'current_reading' => number_format($remainingKwh, 2, '.', ''),
+                ]);
+            }
+
+            UtilityReadingLog::create([
+                'utility_reading_id' => $reading->id,
+                'user_id' => $actor->id,
+                'action' => 'corrected',
+                'previous_data' => $oldData,
+                'new_data' => [
+                    'token_amount' => $tokenAmount,
+                    'admin_fee' => $adminFee,
+                    'kwh_added' => $kwhAdded,
+                    'remaining_kwh' => $remainingKwh,
+                    'token_code' => $tokenCode,
+                    'token_payer' => $tokenPayer,
+                    'total_cost' => $totalCost,
+                ],
+                'notes' => 'Koreksi token PLN: ' . $reason,
+            ]);
+
+            return $reading;
+        });
+    }
     // ==========================================
 
     /**
@@ -771,6 +1048,14 @@ class UtilityService
                 );
             }
 
+            if ($reading->is_prepaid_token && $reading->token_payer === 'owner_operational') {
+                throw new DomainException('Transaksi Token PLN ini ditanggung oleh Operasional Kos dan tidak ditagihkan ke penyewa.');
+            }
+
+            if ($reading->is_prepaid_token && $reading->token_payer === 'tenant_self') {
+                throw new DomainException('Transaksi Token PLN ini diisi mandiri oleh penyewa sehingga tidak perlu dibuatkan tagihan.');
+            }
+
             // Tentukan penyewa tujuan tagihan
             $tenantId = null;
             $bookingId = $reading->booking_id;
@@ -779,7 +1064,7 @@ class UtilityService
                 $tenantId = $reading->booking->user_id;
             } elseif ($reading->room_id) {
                 $activeBooking = Booking::where('room_id', $reading->room_id)
-                    ->whereIn('status', ['confirmed', 'checked_in'])
+                    ->whereIn('status', ['confirmed', 'active'])
                     ->latest('id')
                     ->first();
 
@@ -798,8 +1083,20 @@ class UtilityService
 
             $cost = round((float) $reading->total_cost, 2);
             $unit = $reading->meter?->unit ?? $reading->utility_type->defaultUnit();
-            $roomName = $reading->room ? "Kamar {$reading->room->room_number}" : 'Meter Bersama';
-            $itemName = "Tagihan {$reading->utility_type->label()} ({$roomName})";
+            $roomName = $reading->room
+                ? "Kamar {$reading->room->room_number}"
+                : ($reading->meter?->isOperational() ? 'Operasional Kos' : 'Meter Bersama');
+            if ($reading->is_prepaid_token) {
+                $itemName = "Isi Token PLN ({$roomName})" . ($reading->token_code ? " • Kode: {$reading->token_code}" : '');
+                $itemQuantity = (float) $reading->kwh_added > 0 ? (float) $reading->kwh_added : 1;
+                $itemUnit = (float) $reading->kwh_added > 0 ? 'kWh' : 'token';
+                $itemRate = (float) $reading->kwh_added > 0 ? (float) $reading->rate_per_unit : $cost;
+            } else {
+                $itemName = "Tagihan {$reading->utility_type->label()} ({$roomName})";
+                $itemQuantity = $reading->usage;
+                $itemUnit = $unit;
+                $itemRate = $reading->rate_per_unit;
+            }
 
             $metadataSnapshot = [
                 'reading_id' => $reading->id,
@@ -833,9 +1130,9 @@ class UtilityService
                     'invoice_id' => $invoice->id,
                     'item_type' => $reading->utility_type->value,
                     'name' => $itemName,
-                    'quantity' => $reading->usage,
-                    'unit' => $unit,
-                    'rate' => $reading->rate_per_unit,
+                    'quantity' => $itemQuantity,
+                    'unit' => $itemUnit,
+                    'rate' => $itemRate,
                     'amount' => $cost,
                     'metadata' => $metadataSnapshot,
                 ]);
@@ -874,9 +1171,9 @@ class UtilityService
                     'invoice_id' => $invoice->id,
                     'item_type' => $reading->utility_type->value,
                     'name' => $itemName,
-                    'quantity' => $reading->usage,
-                    'unit' => $unit,
-                    'rate' => $reading->rate_per_unit,
+                    'quantity' => $itemQuantity,
+                    'unit' => $itemUnit,
+                    'rate' => $itemRate,
                     'amount' => $cost,
                     'metadata' => $metadataSnapshot,
                 ]);
@@ -936,7 +1233,7 @@ class UtilityService
             } elseif ($reading->room_id) {
                 $isAuthorized = Booking::where('room_id', $reading->room_id)
                     ->where('user_id', $user->id)
-                    ->whereIn('status', ['confirmed', 'checked_in'])
+                    ->whereIn('status', ['confirmed', 'active'])
                     ->exists();
             }
         }

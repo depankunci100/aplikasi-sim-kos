@@ -94,7 +94,7 @@ class MaintenanceController extends ApiController
                 if ($user->id !== $maintenance->reporter_id && $maintenance->room_id) {
                     $isRoomRented = \App\Models\Booking::where('user_id', $user->id)
                         ->where('room_id', $maintenance->room_id)
-                        ->whereIn('status', ['confirmed', 'checked_in'])
+                        ->whereIn('status', ['confirmed', 'active'])
                         ->exists();
 
                     if (!$isRoomRented) {

@@ -17,6 +17,7 @@ use App\Http\Controllers\Web\DepositWebController;
 use App\Http\Controllers\Web\PublicWebController;
 use App\Http\Controllers\Web\AssetWebController;
 use App\Http\Controllers\Web\MasterAdminSaasController;
+use App\Http\Controllers\Web\OwnerRoleWebController;
 use App\Http\Controllers\Web\PropertyWebController;
 use App\Http\Controllers\Web\SubscriptionWebController;
 use Illuminate\Support\Facades\Route;
@@ -37,7 +38,7 @@ Route::post('/register', [AuthController::class, 'register'])->name('register.po
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Web Dashboard Protected Routes
-Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(function () {
+Route::middleware(['auth', 'menu.access'])->prefix('dashboard')->name('dashboard.')->group(function () {
     // Main Unified Dashboard & Okupansi Kalender
     Route::get('/', [DashboardController::class, 'index'])->name('index');
     Route::get('/calendar-data', [DashboardController::class, 'calendarData'])->name('calendar-data');
@@ -64,6 +65,16 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
         Route::get('/', [SubscriptionWebController::class, 'index'])->name('index');
         Route::post('/upgrade', [SubscriptionWebController::class, 'requestUpgrade'])->name('upgrade');
         Route::get('/upgrade/{upgradeRequest}/proof', [SubscriptionWebController::class, 'streamProof'])->name('upgrade.proof');
+    });
+
+    // Pengaturan Role & Hak Akses Menu (Khusus Owner & Master Admin)
+    Route::middleware('role:master_admin,owner')->prefix('roles')->name('roles.')->group(function () {
+        Route::get('/', [OwnerRoleWebController::class, 'index'])->name('index');
+        Route::post('/', [OwnerRoleWebController::class, 'storeRole'])->name('store');
+        Route::put('/{id}', [OwnerRoleWebController::class, 'updateRole'])->name('update');
+        Route::delete('/{id}', [OwnerRoleWebController::class, 'destroyRole'])->name('destroy');
+        Route::post('/staff', [OwnerRoleWebController::class, 'storeStaff'])->name('staff.store');
+        Route::put('/staff/{id}', [OwnerRoleWebController::class, 'assignStaffRole'])->name('staff.assign');
     });
 
     // Master Properti & Pengajuan Tayang Marketplace

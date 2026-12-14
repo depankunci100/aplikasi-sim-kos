@@ -12,7 +12,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'phone', 'role', 'avatar_url', 'is_active', 'password'])]
+#[Fillable(['name', 'email', 'phone', 'role', 'owner_role_id', 'avatar_url', 'is_active', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -136,6 +136,55 @@ class User extends Authenticatable
         return $this->hasMany(Property::class, 'owner_id');
     }
 
+    public function ownerRole(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(OwnerRole::class, 'owner_role_id');
+    }
+
+    public function customRoles(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(OwnerRole::class, 'owner_id');
+    }
+
+    /**
+     * Cek apakah user boleh mengakses menu sidebar tertentu.
+     * Owner & Master Admin selalu punya akses penuh.
+     * Staf dengan custom OwnerRole mengikuti daftar allowed_menus-nya.
+     */
+    public function canAccessMenu(string $menuKey): bool
+    {
+        if ($this->isMasterAdmin() || $this->isOwner()) {
+            return true;
+        }
+
+        if ($this->owner_role_id) {
+            $customRole = $this->relationLoaded('ownerRole') ? $this->ownerRole : $this->ownerRole()->first();
+            if ($customRole && $customRole->is_active) {
+                return $customRole->hasMenu($menuKey);
+            }
+        }
+
+        // Fallback default berdasarkan built-in Role enum
+        return match ($menuKey) {
+            'properties' => $this->hasRole('master_admin', 'owner', 'manager'),
+            'pelunasan', 'payments', 'accounting' => $this->hasRole('master_admin', 'owner', 'manager', 'receptionist'),
+            'buildings', 'room_types', 'rooms', 'assets', 'utility_meters', 'utility_tariffs', 'utility_readings', 'inspections', 'subscription' => $this->hasRole('master_admin', 'owner', 'manager', 'receptionist', 'staff'),
+            'finance', 'expenses', 'expense_categories', 'reports' => !$this->isTenant(),
+            default => true,
+        };
+    }
+
+    public function canAccessAnyMenu(array $menuKeys): bool
+    {
+        foreach ($menuKeys as $key) {
+            if ($this->canAccessMenu($key)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function currentPlan(): ?SubscriptionPlan
     {
         return app(\App\Services\Saas\SubscriptionService::class)->getActivePlanForUser($this);
@@ -172,6 +221,34 @@ class User extends Authenticatable
     public function bookings(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    /**
+     * Daftar ID properti yang dapat diakses pengguna (dari relasi property_users).
+     *
+     * @return \Illuminate\Support\Collection<int, int>
+     */
+    public function accessiblePropertyIds(): \Illuminate\Support\Collection
+    {
+        return \Illuminate\Support\Facades\DB::table('property_users')
+            ->where('user_id', $this->id)
+            ->pluck('property_id')
+            ->map(fn ($id) => (int) $id);
+    }
+
+    /**
+     * Cek apakah pengguna memiliki akses ke properti tertentu.
+     */
+    public function hasPropertyAccess(int $propertyId): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        return \Illuminate\Support\Facades\DB::table('property_users')
+            ->where('user_id', $this->id)
+            ->where('property_id', $propertyId)
+            ->exists();
     }
 }
 

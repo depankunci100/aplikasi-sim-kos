@@ -20,6 +20,8 @@ class UtilityMeter extends Model
         'utility_type',
         'meter_number',
         'meter_type',
+        'billing_scheme',
+        'power_capacity',
         'unit',
         'initial_reading',
         'current_reading',
@@ -67,5 +69,20 @@ class UtilityMeter extends Model
     public function isShared(): bool
     {
         return $this->meter_type === MeterType::SHARED;
+    }
+
+    public function isOperational(): bool
+    {
+        return $this->meter_type === MeterType::OPERATIONAL;
+    }
+
+    public function isPrepaid(): bool
+    {
+        return ($this->billing_scheme ?? 'postpaid') === 'prepaid';
+    }
+
+    public function billingSchemeLabel(): string
+    {
+        return $this->isPrepaid() ? 'Token PLN (Prabayar)' : 'Pascabayar (Meteran)';
     }
 }

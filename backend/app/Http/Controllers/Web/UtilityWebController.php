@@ -34,7 +34,7 @@ class UtilityWebController extends Controller
     public function indexMeters(Request $request): View
     {
         $user = Auth::user();
-        $filters = $request->only(['property_id', 'room_id', 'utility_type', 'meter_type', 'is_active', 'search']);
+        $filters = $request->only(['property_id', 'room_id', 'utility_type', 'meter_type', 'billing_scheme', 'is_active', 'search']);
 
         $meters = $this->utilityService->getMetersQuery($user, $filters)->paginate(15)->withQueryString();
 
@@ -74,7 +74,9 @@ class UtilityWebController extends Controller
             'room_id' => 'nullable|exists:rooms,id',
             'utility_type' => 'required|in:electricity,water',
             'meter_number' => 'required|string|max:100|unique:utility_meters,meter_number',
-            'meter_type' => 'nullable|in:individual,shared',
+            'meter_type' => 'nullable|in:individual,shared,operational',
+            'billing_scheme' => 'nullable|in:postpaid,prepaid',
+            'power_capacity' => 'nullable|string|max:30',
             'unit' => 'nullable|string|max:20',
             'initial_reading' => 'nullable|numeric|min:0',
             'max_reading' => 'nullable|numeric|min:0',
@@ -100,7 +102,12 @@ class UtilityWebController extends Controller
 
         $this->utilityService->authorizePropertyAccess($user, $meter->property_id);
 
-        $effectiveTariff = $this->utilityService->getEffectiveTariff($meter->property_id, $meter->utility_type, now());
+        $effectiveTariff = $this->utilityService->getEffectiveTariff(
+            $meter->property_id,
+            $meter->utility_type,
+            now(),
+            $meter->billing_scheme ?? 'postpaid'
+        );
 
         return view('dashboard.utilities.meters.show', compact('meter', 'effectiveTariff'));
     }
@@ -124,6 +131,9 @@ class UtilityWebController extends Controller
         $validated = $request->validate([
             'room_id' => 'nullable|exists:rooms,id',
             'meter_number' => "required|string|max:100|unique:utility_meters,meter_number,{$id}",
+            'meter_type' => 'nullable|in:individual,shared,operational',
+            'billing_scheme' => 'nullable|in:postpaid,prepaid',
+            'power_capacity' => 'nullable|string|max:30',
             'unit' => 'required|string|max:20',
             'max_reading' => 'nullable|numeric|min:0',
             'installed_at' => 'nullable|date',
@@ -147,7 +157,7 @@ class UtilityWebController extends Controller
     public function indexTariffs(Request $request): View
     {
         $user = Auth::user();
-        $filters = $request->only(['property_id', 'utility_type', 'is_active']);
+        $filters = $request->only(['property_id', 'utility_type', 'billing_scheme', 'is_active']);
 
         $tariffs = $this->utilityService->getTariffsQuery($user, $filters)->paginate(15)->withQueryString();
 
@@ -168,6 +178,7 @@ class UtilityWebController extends Controller
         $validated = $request->validate([
             'property_id' => 'required|exists:properties,id',
             'utility_type' => 'required|in:electricity,water',
+            'billing_scheme' => 'nullable|in:postpaid,prepaid',
             'rate_per_unit' => 'required|numeric|min:0.01',
             'unit' => 'required|string|max:20',
             'effective_from' => 'required|date',
@@ -210,7 +221,37 @@ class UtilityWebController extends Controller
         }
         $pendingCount = $pendingCountQuery->count();
 
-        return view('dashboard.utilities.readings.index', compact('readings', 'properties', 'filters', 'pendingCount'));
+        // Daftar meter aktif (Listrik & Air) + kamar untuk modal Catat Pembacaan Baru
+        $metersQuery = UtilityMeter::with(['property:id,name', 'room:id,room_number'])->where('is_active', true);
+        if (!$user->isSuperAdmin()) {
+            $accessible = $this->utilityService->getAccessiblePropertyIds($user);
+            $metersQuery->whereIn('property_id', $accessible ?? []);
+        }
+        $meters = $metersQuery->orderBy('utility_type')->orderBy('meter_number')->get();
+
+        $propertiesWithRooms = Property::whereIn('id', $properties->pluck('id'))
+            ->with(['rooms' => fn ($q) => $q->where('is_active', true)->orderBy('room_number')])
+            ->orderBy('name')
+            ->get();
+
+        // Ambil tarif listrik PRABAYAR (Token) aktif per properti untuk hitung otomatis kWh di menu Token PLN
+        $electricityTariffRates = [];
+        foreach ($properties as $prop) {
+            $tariff = $this->utilityService->getEffectiveTariff($prop->id, UtilityType::ELECTRICITY, now(), 'prepaid');
+            if ($tariff && (float) $tariff->rate_per_unit > 0) {
+                $electricityTariffRates[$prop->id] = (float) $tariff->rate_per_unit;
+            }
+        }
+
+        return view('dashboard.utilities.readings.index', compact(
+            'readings',
+            'properties',
+            'propertiesWithRooms',
+            'meters',
+            'electricityTariffRates',
+            'filters',
+            'pendingCount'
+        ));
     }
 
     public function createReading(Request $request): View
@@ -243,9 +284,117 @@ class UtilityWebController extends Controller
     {
         $user = Auth::user();
 
+        // Bersihkan pemisah ribuan (.) pada nominal token & biaya admin
+        foreach (['token_amount', 'admin_fee'] as $moneyField) {
+            if ($request->filled($moneyField)) {
+                $cleaned = preg_replace('/[^\d]/', '', (string) $request->input($moneyField));
+                $request->merge([$moneyField => $cleaned !== '' ? $cleaned : 0]);
+            }
+        }
+
+        $isNewMeter = $request->input('meter_id') === '__new__';
+
+        if ($isNewMeter) {
+            $isPrepaid = $request->input('utility_type') === 'electricity'
+                && ($request->input('new_billing_scheme') === 'prepaid' || $request->boolean('is_prepaid_token'));
+
+            $newMeterData = $request->validate([
+                'new_property_id' => 'required|exists:properties,id',
+                'new_room_id' => 'nullable|exists:rooms,id',
+                'utility_type' => 'required|in:electricity,water',
+                'new_meter_type' => 'nullable|in:individual,shared,operational',
+                'new_billing_scheme' => 'nullable|in:postpaid,prepaid',
+                'new_power_capacity' => 'nullable|string|max:30',
+                'new_meter_number' => 'nullable|string|max:80',
+                'new_initial_reading' => 'nullable|numeric|min:0',
+                'current_meter' => $isPrepaid ? 'nullable|numeric|min:0' : 'required|numeric|min:0',
+                'token_amount' => $isPrepaid ? 'required|numeric|min:0' : 'nullable|numeric|min:0',
+                'admin_fee' => 'nullable|numeric|min:0',
+                'kwh_added' => 'nullable|numeric|min:0',
+                'remaining_kwh' => 'nullable|numeric|min:0',
+                'token_code' => 'nullable|string|max:64',
+                'token_payer' => 'nullable|in:tenant_billed,owner_operational,tenant_self',
+                'reading_date' => 'required|date',
+                'period_start' => 'nullable|date',
+                'period_end' => 'nullable|date|after_or_equal:period_start',
+                'proof_photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+                'status' => 'nullable|in:pending_review,approved',
+                'notes' => 'nullable|string',
+            ]);
+
+            try {
+                $prefix = $newMeterData['utility_type'] === 'water'
+                    ? 'AIR'
+                    : ($isPrepaid ? 'TKN' : 'ELC');
+                $meterNumber = trim((string) ($newMeterData['new_meter_number'] ?? ''));
+                if ($meterNumber === '') {
+                    $meterNumber = $prefix . '-' . date('Ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(4));
+                }
+
+                $roomId = !empty($newMeterData['new_room_id']) ? (int) $newMeterData['new_room_id'] : null;
+                $meterType = $newMeterData['new_meter_type'] ?? ($roomId ? 'individual' : 'shared');
+                if ($meterType !== 'individual') {
+                    $roomId = null;
+                }
+
+                $meter = $this->utilityService->createMeter([
+                    'property_id' => (int) $newMeterData['new_property_id'],
+                    'room_id' => $roomId,
+                    'utility_type' => $newMeterData['utility_type'],
+                    'meter_type' => $meterType,
+                    'billing_scheme' => $isPrepaid ? 'prepaid' : 'postpaid',
+                    'power_capacity' => $newMeterData['new_power_capacity'] ?? null,
+                    'meter_number' => $meterNumber,
+                    'unit' => $newMeterData['utility_type'] === 'water' ? 'm3' : 'kWh',
+                    'initial_reading' => (float) ($newMeterData['new_initial_reading'] ?? 0),
+                    'is_active' => true,
+                ], $user);
+
+                $validated = [
+                    'meter_id' => $meter->id,
+                    'is_prepaid_token' => $isPrepaid,
+                    'current_meter' => $newMeterData['current_meter'] ?? ($newMeterData['remaining_kwh'] ?? 0),
+                    'token_amount' => $newMeterData['token_amount'] ?? 0,
+                    'admin_fee' => $newMeterData['admin_fee'] ?? 0,
+                    'kwh_added' => $newMeterData['kwh_added'] ?? null,
+                    'remaining_kwh' => $newMeterData['remaining_kwh'] ?? null,
+                    'token_code' => $newMeterData['token_code'] ?? null,
+                    'token_payer' => $newMeterData['token_payer'] ?? ($meterType === 'operational' ? 'owner_operational' : 'tenant_billed'),
+                    'reading_date' => $newMeterData['reading_date'],
+                    'period_start' => $newMeterData['period_start'] ?? null,
+                    'period_end' => $newMeterData['period_end'] ?? null,
+                    'status' => $newMeterData['status'] ?? 'pending_review',
+                    'notes' => $newMeterData['notes'] ?? null,
+                ];
+
+                $reading = $this->utilityService->recordReading(
+                    $validated,
+                    $request->file('proof_photo'),
+                    $user
+                );
+
+                $msg = $isPrepaid
+                    ? "Meter Token {$meter->meter_number} dibuat & transaksi token Rp " . number_format((float) $reading->total_cost, 0, ',', '.') . ' berhasil dicatat.'
+                    : "Meter {$meter->meter_number} dibuat & pembacaan berhasil dicatat (pemakaian {$reading->usage} " . ($meter->unit ?? '') . ').';
+
+                return redirect()->route('dashboard.utilities.readings.index')->with('success', $msg);
+            } catch (DomainException $e) {
+                return back()->withInput()->with('error', $e->getMessage());
+            }
+        }
+
+        $targetMeter = UtilityMeter::find($request->input('meter_id'));
+        $isPrepaid = ($targetMeter && $targetMeter->isPrepaid()) || $request->boolean('is_prepaid_token');
+
         $validated = $request->validate([
             'meter_id' => 'required|exists:utility_meters,id',
-            'current_meter' => 'required|numeric|min:0',
+            'current_meter' => $isPrepaid ? 'nullable|numeric|min:0' : 'required|numeric|min:0',
+            'token_amount' => $isPrepaid ? 'required|numeric|min:0' : 'nullable|numeric|min:0',
+            'admin_fee' => 'nullable|numeric|min:0',
+            'kwh_added' => 'nullable|numeric|min:0',
+            'remaining_kwh' => 'nullable|numeric|min:0',
+            'token_code' => 'nullable|string|max:64',
+            'token_payer' => 'nullable|in:tenant_billed,owner_operational,tenant_self',
             'reading_date' => 'required|date',
             'period_start' => 'nullable|date',
             'period_end' => 'nullable|date|after_or_equal:period_start',
@@ -253,6 +402,7 @@ class UtilityWebController extends Controller
             'status' => 'nullable|in:pending_review,approved',
             'notes' => 'nullable|string',
         ]);
+        $validated['is_prepaid_token'] = $isPrepaid;
 
         try {
             $reading = $this->utilityService->recordReading(
@@ -261,8 +411,11 @@ class UtilityWebController extends Controller
                 $user
             );
 
-            return redirect()->route('dashboard.utilities.readings.show', $reading->id)
-                ->with('success', 'Pembacaan meter berhasil dicatat dengan pemakaian ' . $reading->usage . ' ' . ($reading->meter->unit ?? ''));
+            $msg = $isPrepaid
+                ? 'Transaksi Token PLN berhasil dicatat (Rp ' . number_format((float) $reading->total_cost, 0, ',', '.') . ').'
+                : 'Pembacaan meter berhasil dicatat dengan pemakaian ' . $reading->usage . ' ' . ($reading->meter->unit ?? '');
+
+            return redirect()->route('dashboard.utilities.readings.index')->with('success', $msg);
         } catch (DomainException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
@@ -318,6 +471,32 @@ class UtilityWebController extends Controller
     {
         $user = Auth::user();
         $reading = UtilityReading::findOrFail($id);
+
+        if ($reading->is_prepaid_token) {
+            foreach (['token_amount', 'admin_fee'] as $moneyField) {
+                if ($request->filled($moneyField)) {
+                    $cleaned = preg_replace('/[^\d]/', '', (string) $request->input($moneyField));
+                    $request->merge([$moneyField => $cleaned !== '' ? $cleaned : 0]);
+                }
+            }
+
+            $validated = $request->validate([
+                'token_amount' => 'required|numeric|min:0',
+                'admin_fee' => 'nullable|numeric|min:0',
+                'kwh_added' => 'nullable|numeric|min:0',
+                'remaining_kwh' => 'nullable|numeric|min:0',
+                'token_code' => 'nullable|string|max:64',
+                'token_payer' => 'nullable|in:tenant_billed,owner_operational,tenant_self',
+                'reason' => 'required|string|min:5|max:500',
+            ]);
+
+            try {
+                $this->utilityService->correctTokenReading($reading, $validated, $validated['reason'], $user);
+                return back()->with('success', 'Koreksi pencatatan Token PLN berhasil disimpan ke dalam audit trail.');
+            } catch (DomainException $e) {
+                return back()->with('error', $e->getMessage());
+            }
+        }
 
         $validated = $request->validate([
             'current_meter' => 'required|numeric|min:0',
